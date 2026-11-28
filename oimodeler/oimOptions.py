@@ -6,9 +6,7 @@ import astropy.constants as const
 import astropy.units as u
 
 # NOTE: Physical constants
-CGS = SimpleNamespace(
-    H=const.h.cgs.value, C=const.c.cgs.value, K_B=const.k_B.cgs.value
-)
+CGS = SimpleNamespace(H=const.h.cgs.value, C=const.c.cgs.value, K_B=const.k_B.cgs.value)
 SI = SimpleNamespace(
     H=const.h.value,
     C=const.c.value,

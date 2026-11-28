@@ -21,7 +21,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.interpolate import interp1d
 
-from .oimOptions import M2AU, RAD2MAS, SI
+from .oimOptions import ARCSEC2RAD, M2AU, RAD2MAS, SI
 from .oimUtils import (
     _pickle,
     _unpickle,
@@ -298,10 +298,7 @@ class oimParamLinker:
     def __call__(self, wl=None, t=None):
         values = [
             self.param(wl, t),
-            *[
-                val(wl, t) if isinstance(val, oimParam) else val
-                for val in self.fact
-            ],
+            *[val(wl, t) if isinstance(val, oimParam) else val for val in self.fact],
         ]
         return reduce(self.op, values)
 
@@ -677,9 +674,7 @@ class oimParamInterpolatorWl(oimParamInterpolatorKeyframes):
         values: ArrayLike = [],
         **kwargs,
     ):
-        super()._init(
-            param, dependence="wl", keyframes=wl, keyvalues=values, **kwargs
-        )
+        super()._init(param, dependence="wl", keyframes=wl, keyvalues=values, **kwargs)
 
 
 class oimParamInterpolatorTime(oimParamInterpolatorKeyframes):
@@ -712,9 +707,7 @@ class oimParamCosineTime(oimParamInterpolator):
         **kwargs,
     ):
         self.asymmetric = False
-        self.T0 = oimParam(
-            name="T0", value=T0, description="Start", unit=u.day
-        )
+        self.T0 = oimParam(name="T0", value=T0, description="Start", unit=u.day)
         self.P = oimParam(name="P", value=P, description="Period", unit=u.day)
 
         self.values = []
@@ -741,9 +734,7 @@ class oimParamCosineTime(oimParamInterpolator):
     def _interpFunction(self, wl, t):
         normt = np.divmod((t - self.T0.value) / self.P.value, 1)[1]
         if self.asymmetric:
-            normt = interp1d([0, self.x0(), 1], [0, 0.5, 1], kind="slinear")(
-                normt
-            )
+            normt = interp1d([0, self.x0(), 1], [0, 0.5, 1], kind="slinear")(normt)
 
         return (np.cos(normt * 2 * np.pi) + 1) / 2 * (
             self.values[0]() - self.values[1]()
@@ -839,9 +830,7 @@ class oimParamGaussianWl(oimParamGaussian):
         fwhm: float = 0.0,
         **kwargs,
     ):
-        super()._init(
-            param, dependence="wl", val0=val0, value=value, x0=x0, fwhm=fwhm
-        )
+        super()._init(param, dependence="wl", val0=val0, value=value, x0=x0, fwhm=fwhm)
 
 
 class oimParamGaussianTime(oimParamGaussian):
@@ -857,9 +846,7 @@ class oimParamGaussianTime(oimParamGaussian):
         fwhm: float = 0.0,
         **kwargs,
     ):
-        super()._init(
-            param, dependence="mjd", val0=val0, value=value, x0=x0, fwhm=fwhm
-        )
+        super()._init(param, dependence="mjd", val0=val0, value=value, x0=x0, fwhm=fwhm)
 
 
 class oimParamMultipleGaussian(oimParamInterpolator):
@@ -878,9 +865,7 @@ class oimParamMultipleGaussian(oimParamInterpolator):
     ):
         try:
             if len(values) != len(x0) and len(values) != len(fwhm):
-                raise TypeError(
-                    "values, x0 and fwhm should have the same length"
-                )
+                raise TypeError("values, x0 and fwhm should have the same length")
         except:
             print("values, x0 and fwhm should have the same length")
 
@@ -1049,9 +1034,7 @@ class oimParamPolynomialWl(oimParamPolynomial):
         x0: ArrayLike | None = None,
         **kwargs,
     ):
-        super()._init(
-            param, dependence="wl", order=order, coeffs=coeffs, x0=x0
-        )
+        super()._init(param, dependence="wl", order=order, coeffs=coeffs, x0=x0)
 
 
 class oimParamPolynomialTime(oimParamPolynomial):
@@ -1065,9 +1048,7 @@ class oimParamPolynomialTime(oimParamPolynomial):
         coeffs: ArrayLike | None = None,
         x0: ArrayLike | None = None,
     ):
-        super()._init(
-            param, dependence="mjd", order=order, coeffs=coeffs, x0=x0
-        )
+        super()._init(param, dependence="mjd", order=order, coeffs=coeffs, x0=x0)
 
 
 class oimParamPowerLaw(oimParamInterpolator):
@@ -1203,9 +1184,7 @@ class oimParamLinearRangeWl(oimParamInterpolator):
         vals = np.array([vi.value for vi in self.values])
         nwl = vals.size
         wl0 = np.linspace(self.wlmin.value, self.wlmax.value, num=nwl)
-        return interp1d(wl0, vals, kind=self.kind, fill_value="extrapolate")(
-            wl
-        )
+        return interp1d(wl0, vals, kind=self.kind, fill_value="extrapolate")(wl)
 
     def _getParams(self) -> list[oimParam]:
         """Gets the parameters of the interpolator."""
@@ -1217,9 +1196,7 @@ class oimParamLinearRangeWl(oimParamInterpolator):
 
 
 class oimParamLinearTemplateWl(oimParamInterpolator):
-    interpdescription = (
-        "Interpolation in wl using external regular grid template"
-    )
+    interpdescription = "Interpolation in wl using external regular grid template"
     interparams = ["wl0", "dwl", "f_contrib", "values", "kind"]
 
     def _init(
@@ -1279,9 +1256,9 @@ class oimParamLinearTemplateWl(oimParamInterpolator):
         wl0 = np.linspace(
             self.wl0.value, self.wl0.value + self.dwl.value * nwl, num=nwl
         )
-        interp_template = interp1d(
-            wl0, vals, kind=self.kind, fill_value="extrapolate"
-        )(wl)
+        interp_template = interp1d(wl0, vals, kind=self.kind, fill_value="extrapolate")(
+            wl
+        )
         interp_template_norm = interp_template / interp_template.max()
         return interp_template_norm * self.f_contrib.value
 
@@ -1437,40 +1414,31 @@ class oimParamLinearStarWl(oimParamInterpolator):
         return [self.T]
 
     def _interpFunction(
-        self, wl: NDArray[np.floating], t: NDArray[np.floating]
-    ) -> NDArray[np.floating]:
+        self, wl: float | NDArray[np.floating], t: float | NDArray[np.floating]
+    ) -> float | NDArray[np.floating]:
         """Calculates the stellar flux from its distance and radius at
         the specified wavelengths.
 
         Parameters
         ----------
-        wl : NDArray[np.floating]
+        wl : float or NDArray[np.floating]
             Wavelengths (m).
-        t : NDArray[np.floating]
+        t : float or NDArray[np.floating]
             Times (mjd).
 
         Returns
         -------
-        F : NDArray[np.floating]
+        Fnu : float or NDArray[np.floating]
             The star's flux (Jy).
         """
         if self.compute_radius:
-            luminosity = self.L.qty().to(u.W).value
-            stellar_radius = (
-                np.sqrt(luminosity / (4 * np.pi * SI.SIGMA_SB * self.T() ** 4))
-                * M2AU
-            )
+            L = self.L.qty().to(u.W).value
+            R = np.sqrt(L / (4 * np.pi * SI.SIGMA_SB * self.T() ** 4)) * M2AU
         else:
-            stellar_radius = self.R.qty().to(u.au).value
+            R = self.R.qty().to(u.au).value
 
-        angular_radius = stellar_radius / self.dist.value * 1e3
-        return (
-            blackbody(self.T(wl, t), wl)
-            / RAD2MAS**2
-            * np.pi
-            * angular_radius**2
-            * 1e23
-        )
+        R_rad = R / self.dist.value * ARCSEC2RAD
+        return np.pi * blackbody(self.T(wl, t), wl) * R_rad**2 * 1e23
 
 
 class oimParamUserFunc(oimParamInterpolator):

@@ -16,9 +16,7 @@ data = oim.oimData(fits_files)
 # NOTE: Apply filters
 lband_ind = [i for i, f in enumerate(fits_files) if "-LM_" in f.name]
 nband_ind = [i for i, f in enumerate(fits_files) if "_N_" in f.name]
-filt_wl_L = oim.oimWavelengthRangeFilter(
-    targets=lband_ind, wlRange=[3.2e-6, 3.8e-6]
-)
+filt_wl_L = oim.oimWavelengthRangeFilter(targets=lband_ind, wlRange=[3.2e-6, 3.8e-6])
 filt_bin_L = oim.oimWavelengthBinningFilter(
     targets=lband_ind, bin=5, normalizeError=False
 )
@@ -26,9 +24,7 @@ filt_bin_N = oim.oimWavelengthBinningFilter(
     targets=nband_ind, bin=7, normalizeError=False
 )
 filt_keep = oim.oimKeepDataTypeFilter(dataType=["FLUXDATA", "VISAMP"])
-data.setFilter(
-    oim.oimDataFilter([filt_wl_L, filt_keep, filt_bin_L, filt_bin_N])
-)
+data.setFilter(oim.oimDataFilter([filt_wl_L, filt_keep, filt_bin_L, filt_bin_N]))
 
 # NOTE: plot the unfiltered and filtered data (VISAMP)
 fig = plt.figure()
@@ -72,9 +68,7 @@ ax.set_xlabel(r"Wavelength ($\mu$m)", fontsize=22)
 ax.tick_params(axis="both", labelsize="20")
 ax.legend(fontsize=16)
 ax.autolim()
-plt.savefig(
-    save_dir / "ExampleTempGrad_fluxdata_filtered.png", format="png", dpi=300
-)
+plt.savefig(save_dir / "ExampleTempGrad_fluxdata_filtered.png", format="png", dpi=300)
 plt.close()
 
 # NOTE: Plot the unfiltered and filtered data (FLUXDATA)
@@ -131,11 +125,10 @@ oim.oimOptions.ft.padding = 1
 
 # NOTE: Define a point source for the central start with a flux defined with a blackbody interpolator
 s = oim.oimPt(f=oim.oimInterp("starWl", T=4600, L=2.23, dist=121, wl=None))
+breakpoint()
 
 # NOTE: Sets the dust opacities
-opac_file = (
-    path / "data" / "FSCMa_MATISSE" / "dustkappa_olivine_graphite_1_20.inp"
-)
+opac_file = path / "data" / "FSCMa_MATISSE" / "dustkappa_olivine_graphite_1_20.inp"
 op_wl, op = np.loadtxt(opac_file, usecols=[0, 1], unpack=True)
 plt.figure()
 plt.plot(op_wl, op)
@@ -173,9 +166,7 @@ print(f"Chi2r = {sim.chi2r:.2f}")
 
 # NOTE: plot the model observables and data (without SED)
 fig0, ax0 = sim.plot(["VISAMP"])
-plt.savefig(
-    save_dir / "ExampleTempGrad_visamp_simulated.png", format="png", dpi=300
-)
+plt.savefig(save_dir / "ExampleTempGrad_visamp_simulated.png", format="png", dpi=300)
 plt.close()
 
 fig3 = plt.figure()
@@ -202,9 +193,7 @@ ax3.set_ylabel("Flux density (Jy)", fontsize=25)
 ax3.set_xlabel(r"Wavelength ($\mu$m)", fontsize=25)
 ax3.tick_params(axis="both", labelsize="25")
 ax3.legend(fontsize=18)
-plt.savefig(
-    save_dir / "ExampleTempGrad_fluxdata_simulated.png", format="png", dpi=300
-)
+plt.savefig(save_dir / "ExampleTempGrad_fluxdata_simulated.png", format="png", dpi=300)
 plt.close()
 
 # NOTE: (OPTIONAL) Uncomment the following lines if you want to plot the model observables and data (with SED)
@@ -262,18 +251,14 @@ tg.params["elong"].set(min=1, max=5)
 tg.params["pa"].set(min=0, max=180)
 
 # NOTE: Perfoming the model-fitting on VISAMP and fluxes
-fit = oim.oimFitterEmcee(
-    data, model, nwalkers=32, dataTypes=["VISAMP", "FLUXDATA"]
-)
+fit = oim.oimFitterEmcee(data, model, nwalkers=32, dataTypes=["VISAMP", "FLUXDATA"])
 fit.prepare(init="random")
 print(fit.initialParams)
 
 fit.run(nsteps=5000, progress=True)
 
 # NOTE: Get the best-fit values, print them, and serialize the model
-best, err_l, err_u, err = fit.getResults(
-    mode="median", discard=2000, chi2limfact=3
-)
+best, err_l, err_u, err = fit.getResults(mode="median", discard=2000, chi2limfact=3)
 fit.printResults(mode="median", format=".2e", discard=2000)
 
 with open(path / "data" / "TempGrad_model.json", "w") as f:
@@ -294,9 +279,7 @@ plt.close()
 fig0, ax0 = fit.simulator.plot(
     ["VISAMP"], kwargsSimulatedData={"ls": "none", "marker": ".", "lw": 3}
 )
-plt.savefig(
-    save_dir / "ExampleTempGrad_visamp_fitted.png", format="png", dpi=300
-)
+plt.savefig(save_dir / "ExampleTempGrad_visamp_fitted.png", format="png", dpi=300)
 plt.close()
 
 fig1, ax1 = fit.simulator.plot(
@@ -306,9 +289,7 @@ fig1, ax1 = fit.simulator.plot(
     kwargsData={"color": "blue"},
     kwargsSimulatedData={"ls": "none", "marker": ".", "lw": 3, "color": "red"},
 )
-plt.savefig(
-    save_dir / "ExampleTempGrad_fluxdata_fitted.png", format="png", dpi=300
-)
+plt.savefig(save_dir / "ExampleTempGrad_fluxdata_fitted.png", format="png", dpi=300)
 plt.close()
 
 
@@ -352,7 +333,5 @@ model.showModel(
 ax[1].get_yaxis().set_visible(False)
 ax[0].set_title(r"$\lambda = 3.5~\mu$m")
 ax[1].set_title(r"$\lambda = 10.5~\mu$m")
-plt.savefig(
-    save_dir / "ExampleTempGrad_model_fitted.png", format="png", dpi=300
-)
+plt.savefig(save_dir / "ExampleTempGrad_model_fitted.png", format="png", dpi=300)
 plt.close()
