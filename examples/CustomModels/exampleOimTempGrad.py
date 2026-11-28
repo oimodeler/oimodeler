@@ -125,7 +125,6 @@ oim.oimOptions.ft.padding = 1
 
 # NOTE: Define a point source for the central start with a flux defined with a blackbody interpolator
 s = oim.oimPt(f=oim.oimInterp("starWl", T=4600, L=2.23, dist=121, wl=None))
-breakpoint()
 
 # NOTE: Sets the dust opacities
 opac_file = path / "data" / "FSCMa_MATISSE" / "dustkappa_olivine_graphite_1_20.inp"
