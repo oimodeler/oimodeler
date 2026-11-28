@@ -140,9 +140,7 @@ class oimComponent:
 
                     txt.append(f"{param.name}={value_string}")
 
-            elif isinstance(param, oimParamNorm) or isinstance(
-                param, oimParamLinker
-            ):
+            elif isinstance(param, oimParamNorm) or isinstance(param, oimParamLinker):
                 txt.append(f"{paramname}={param.__class__.__name__}")
 
         return " ".join(txt)
@@ -151,10 +149,7 @@ class oimComponent:
         return self.name + ": " + self._paramstr()
 
     def __repr__(self):
-        return (
-            f"{self.__class__.__name__} at "
-            f"{str(hex(id(self)))}: {self._paramstr()}"
-        )
+        return f"{self.__class__.__name__} at {str(hex(id(self)))}: {self._paramstr()}"
 
     @property
     def _wl(self) -> np.ndarray:
@@ -206,9 +201,7 @@ class oimComponent:
             if key in self.params.keys():
                 if isinstance(value, oimInterp):
                     if not isinstance(self.params[key], oimParamInterpolator):
-                        self.params[key] = value.type(
-                            self.params[key], **value.kwargs
-                        )
+                        self.params[key] = value.type(self.params[key], **value.kwargs)
                 else:
                     self.params[key].value = value
                     if isinstance(value, u.Quantity):
@@ -459,9 +452,7 @@ class oimComponentFourier(ExtinctionMixIn, EllipticalMixIn, oimComponent):
             for iwl, wli in enumerate(wl):
                 if tot[it, iwl] != 0:
                     image[it, iwl, :, :] = (
-                        image[it, iwl, :, :]
-                        / tot[it, iwl]
-                        * self.params["f"](wli, ti)
+                        image[it, iwl, :, :] / tot[it, iwl] * self.params["f"](wli, ti)
                     )
         return image
 
@@ -579,9 +570,7 @@ class oimComponentImage(ExtinctionMixIn, oimComponent):
         if self.normalizeImage:
             for it in range(res.shape[0]):
                 for iwl in range(res.shape[1]):
-                    res[it, iwl, :, :] = res[it, iwl, :, :] / np.sum(
-                        res[it, iwl, :, :]
-                    )
+                    res[it, iwl, :, :] = res[it, iwl, :, :] / np.sum(res[it, iwl, :, :])
 
         return res
 
@@ -612,9 +601,9 @@ class oimComponentImage(ExtinctionMixIn, oimComponent):
 
         x_arr, y_arr = self._directTranslate(x_arr, y_arr, wl_arr, t_arr)
         if self._allowExternalRotation:
-            pa_rad = (self.params["pa"](wl_arr, t_arr)) * self.params[
-                "pa"
-            ].unit.to(units.rad)
+            pa_rad = (self.params["pa"](wl_arr, t_arr)) * self.params["pa"].unit.to(
+                units.rad
+            )
 
             xp = x_arr * np.cos(pa_rad) - y_arr * np.sin(pa_rad)
             yp = x_arr * np.sin(pa_rad) + y_arr * np.cos(pa_rad)
@@ -657,9 +646,7 @@ class oimComponentImage(ExtinctionMixIn, oimComponent):
                 for iwl, wli in enumerate(wl):
                     if tot[it, iwl] != 0:
                         im[it, iwl, :, :] = (
-                            im[it, iwl, :, :]
-                            / tot[it, iwl]
-                            * self.params["f"](wli, ti)
+                            im[it, iwl, :, :] / tot[it, iwl] * self.params["f"](wli, ti)
                         )
         return im
 
@@ -680,9 +667,7 @@ class oimComponentImage(ExtinctionMixIn, oimComponent):
         tr = self._ftTranslateFactor(ucoord, vcoord, wl, t)
         fxp, fyp = ucoord, vcoord
         if self._allowExternalRotation:
-            pa_rad = (self.params["pa"](wl, t)) * self.params["pa"].unit.to(
-                units.rad
-            )
+            pa_rad = (self.params["pa"](wl, t)) * self.params["pa"].unit.to(units.rad)
             co, si = np.cos(pa_rad), np.sin(pa_rad)
             fxp = ucoord * co - vcoord * si
             fyp = ucoord * si + vcoord * co
@@ -704,11 +689,8 @@ class oimComponentImage(ExtinctionMixIn, oimComponent):
             t0 = self._t
 
         if not (
-            self.FTBackend.check(
-                self.FTBackendData, im, pix, wl0, t0, fxp, fyp, wl, t
-            )
+            self.FTBackend.check(self.FTBackendData, im, pix, wl0, t0, fxp, fyp, wl, t)
         ):
-
             self.FTBackendData = self.FTBackend.prepare(
                 im, pix, wl0, t0, fxp, fyp, wl, t
             )
@@ -721,15 +703,11 @@ class oimComponentImage(ExtinctionMixIn, oimComponent):
 
     def getPixelSize(self, mas: bool = False):
         raise ValueError(
-            "getPixelSize Method not implemented"
-            " while self._pixSize = "
-            f"{self._pixSize}"
+            f"getPixelSize Method not implemented while self._pixSize = {self._pixSize}"
         )
 
 
-class oimComponentRadialProfile(
-    ExtinctionMixIn, EllipticalMixIn, oimComponent
-):
+class oimComponentRadialProfile(ExtinctionMixIn, EllipticalMixIn, oimComponent):
     r"""Base class for components defined by a radial profile.
 
     Optionally applies azimuthal Fourier modulation to a radial brightness
@@ -801,11 +779,17 @@ class oimComponentRadialProfile(
             if "rotT0" not in kwargs:
                 raise ValueError("rotPeriod requires rotT0 (reference MJD)")
             self.params["rotPeriod"] = oimParam(
-                name="rotPeriod", value=1.0, unit=units.day, free=False,
+                name="rotPeriod",
+                value=1.0,
+                unit=units.day,
+                free=False,
                 description="Signed rigid rotation period (days)",
             )
             self.params["rotT0"] = oimParam(
-                name="rotT0", value=0.0, unit=units.day, free=False,
+                name="rotT0",
+                value=0.0,
+                unit=units.day,
+                free=False,
                 description="Rotation reference epoch (MJD)",
             )
 
@@ -838,14 +822,10 @@ class oimComponentRadialProfile(
         """Rigid pattern rotation, in radians, relative to the reference MJD."""
         if not self._rotating_asymmetry:
             return 0.0
-        period = (
-            self.params["rotPeriod"](wl, t)
-            * self.params["rotPeriod"].unit.to(units.day)
+        period = self.params["rotPeriod"](wl, t) * self.params["rotPeriod"].unit.to(
+            units.day
         )
-        t0 = (
-            self.params["rotT0"](wl, t)
-            * self.params["rotT0"].unit.to(units.day)
-        )
+        t0 = self.params["rotT0"](wl, t) * self.params["rotT0"].unit.to(units.day)
         if np.any(~np.isfinite(period)) or np.any(np.asarray(period) == 0):
             raise ValueError("rotPeriod must be finite and nonzero")
         return 2.0 * np.pi * (np.asarray(t) - t0) / period
@@ -894,9 +874,7 @@ class oimComponentRadialProfile(
     def getInternalRadialProfile(self, wl, t):
         res = self._internalRadialProfile()
         if res is None:
-            t_arr, wl_arr, r_arr = self._getInternalGrid(
-                simple=False, wl=wl, t=t
-            )
+            t_arr, wl_arr, r_arr = self._getInternalGrid(simple=False, wl=wl, t=t)
             res = self._radialProfileFunction(r_arr, wl_arr, t_arr)
         return res
 
@@ -932,10 +910,9 @@ class oimComponentRadialProfile(
             rotation_phase = self._rotation_phase(wl_arr, t_arr)
             for m in range(1, self.modulation + 1):
                 amp = self.params[f"skw{m}"](wl_arr, t_arr)
-                phase = (
-                    self.params[f"skwPa{m}"](wl_arr, t_arr)
-                    * self.params[f"skwPa{m}"].unit.to(units.rad)
-                )
+                phase = self.params[f"skwPa{m}"](wl_arr, t_arr) * self.params[
+                    f"skwPa{m}"
+                ].unit.to(units.rad)
                 phase = phase + rotation_phase
                 modulation += amp * np.cos(m * (phi - phase))
             im = np.asarray(im).reshape(-1) * modulation
@@ -968,7 +945,7 @@ class oimComponentRadialProfile(
         wl = ucoord * 0 if wl is None else wl
         if t is None and self._rotating_asymmetry:
             t = ucoord * 0 + self.params["rotT0"].value
-            
+
         t = ucoord * 0 if t is None else t
 
         # TODO: Performance: Move the `np.unique` lines into ``oimData``
@@ -980,15 +957,10 @@ class oimComponentRadialProfile(
         fxp0, fyp0 = self._apply_elliptical_uv(ucoord0, vcoord0, wl0, t0)
         Ir0 = self.getInternalRadialProfile(wl0, t0)
         r = self.r * MAS2RAD
-        kr = (
-            2.0
-            * np.pi
-            * r[:, np.newaxis]
-            * np.hypot(fxp0, fyp0)[np.newaxis, :]
-        )
+        kr = 2.0 * np.pi * r[:, np.newaxis] * np.hypot(fxp0, fyp0)[np.newaxis, :]
         kernel = j0(kr)
         weights = (2 * np.pi * r * self.dr * MAS2RAD)[:, np.newaxis]
-        kernel *= weigths
+        kernel *= weights
 
         idx_t = idx_t if Ir0.shape[0] != 1 else 0
 
@@ -1003,10 +975,9 @@ class oimComponentRadialProfile(
                 mode_kernel = jv(m, kr) * weights
                 mode_transform = Ir0 @ mode_kernel * 1e23
                 amp = self.params[f"skw{m}"](wl, t)
-                phase = (
-                    self.params[f"skwPa{m}"](wl, t)
-                    * self.params[f"skwPa{m}"].unit.to(units.rad)
-                )
+                phase = self.params[f"skwPa{m}"](wl, t) * self.params[
+                    f"skwPa{m}"
+                ].unit.to(units.rad)
                 phase = phase + rotation_phase
                 vc += (
                     (-1j) ** m
@@ -1066,8 +1037,7 @@ class oimComponentFitsImage(oimComponentImage):
         dims = self._header["NAXIS"]
         if dims < 2:
             raise TypeError(
-                "oimComponentFitsImage require 2D images or "
-                "3D chromatic-image-cubes"
+                "oimComponentFitsImage require 2D images or 3D chromatic-image-cubes"
             )
 
         dimx, dimy = self._header["NAXIS1"], self._header["NAXIS2"]
