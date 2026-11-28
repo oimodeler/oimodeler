@@ -746,15 +746,14 @@ class oimComponentRadialProfile(
     asymmetric : bool, optional
         Enable azimuthal modulation. Defaults to ``False``.
     modulation : int, optional
-        Highest azimuthal Fourier order, ``M``; defaults to ``1``.
-        Only used when ``asymmetric=True``. The former keyword
-        ``modulation_order`` is also accepted for compatibility.
+        Highest azimuthal modulation order (m). Defaults to ``1``.
+        Only used when ``asymmetric=True``.
     skw1, skw2, ... : float or oimInterp, optional
         Amplitudes of the corresponding harmonics. The available parameters
         depend on ``modulation``.
     skwPa1, skwPa2, ... : float or oimInterp, optional
-        Phases of the corresponding harmonics, in degrees by default. These
-        parameters may be time dependent, allowing rotating asymmetries.
+        Phases of the corresponding harmonics (deg). These parameters
+        may be time dependent, allowing rotating asymmetries.
     rotPeriod : float, optional
         Signed period (days) of a rigidly rotating azimuthal pattern. If
         omitted, no extra rotation is applied. A negative value reverses the
@@ -766,19 +765,14 @@ class oimComponentRadialProfile(
 
     Notes
     -----
-    The modulation applies both to ``getImage`` and the complex coherent flux
-    computed by ``getComplexCoherentFlux``. The Fourier term for harmonic
-    ``m`` is proportional to ``(-1j)**m * J_m(2*pi*r*q)``. The symmetric
-    model is unchanged when ``asymmetric=False``.
-
     When ``rotPeriod`` is set, all harmonics rotate together in the
     deprojected component plane with angular shift
     ``2*pi*(MJD-rotT0)/rotPeriod``. This is rigid pattern rotation,
-    not radial Keplerian differential rotation. When ``t=None`` the
+    not radial Keplerian differential rotation. If ``t=None``, the
     reference epoch is used.
 
     Only the azimuthal amplitudes and phases are evaluated per observation;
-    the Fourier radial kernels follow the existing common uv grid of the
+    the Fourier radial kernels follow the existing common (u,v) grid of the
     upstream implementation.
     """
 
@@ -793,13 +787,11 @@ class oimComponentRadialProfile(
         self.params["dim"] = oimParam(base="dim")
         self._r, self._dr = None, None
 
-        # Create modulation parameters before applying their keyword values.
         self.asymmetric = bool(kwargs.pop("asymmetric", self.asymmetric))
         modulation_order = kwargs.pop("modulation_order", self.modulation)
         self.modulation = int(kwargs.pop("modulation", modulation_order))
 
-        # Optional, shared rigid rotation of the azimuthal pattern.
-        # No new parameters or different evaluation path for existing models.
+        # Note: Shared rigid rotation of the azimuthal pattern.
         self._rotating_asymmetry = "rotPeriod" in kwargs
         if "rotT0" in kwargs and not self._rotating_asymmetry:
             raise ValueError("rotT0 requires rotPeriod")
@@ -828,11 +820,11 @@ class oimComponentRadialProfile(
                 self.params[amp_name] = oimParam(**_standardParameters["skw"])
                 self.params[phase_name] = oimParam(**_standardParameters["skwPa"])
 
-                # Unique parameter names
+                # Note: Set unique parameter names.
                 self.params[amp_name].name = amp_name
                 self.params[phase_name].name = phase_name
 
-                # Higher harmonics start with zero amplitude
+                # Note: Higher harmonics start with zero amplitude.
                 if m > 1:
                     self.params[amp_name].value = 0.0
 
@@ -935,7 +927,6 @@ class oimComponentRadialProfile(
         im = self._radialProfileFunction(r_arr, wl_arr, t_arr)
 
         if self.asymmetric:
-            # Work in deprojected coordinates, consistent with the radial grid.
             phi = np.arctan2(y_arr, x_arr)
             modulation = np.ones_like(phi, dtype=float)
             rotation_phase = self._rotation_phase(wl_arr, t_arr)
@@ -977,6 +968,7 @@ class oimComponentRadialProfile(
         wl = ucoord * 0 if wl is None else wl
         if t is None and self._rotating_asymmetry:
             t = ucoord * 0 + self.params["rotT0"].value
+            
         t = ucoord * 0 if t is None else t
 
         # TODO: Performance: Move the `np.unique` lines into ``oimData``
@@ -996,16 +988,14 @@ class oimComponentRadialProfile(
         )
         kernel = j0(kr)
         weights = (2 * np.pi * r * self.dr * MAS2RAD)[:, np.newaxis]
-        kernel *= weights
+        kernel *= weigths
+
+        idx_t = idx_t if Ir0.shape[0] != 1 else 0
 
         # TODO: Grid is overcomputed: (nwl * nuv[m]) < (nwl * nuv[cycle/rad])
         vc0 = Ir0 @ kernel * 1e23 + 0j
-
         if self.asymmetric:
-            # Keep angular modulation OUTSIDE the common Fourier kernel:
-            # skw_m and skwPa_m can vary with wavelength and epoch.
-            tidx = idx_t if Ir0.shape[0] != 1 else 0
-            vc = np.asarray(vc0[tidx, idx_wl, idx_uvcoord], dtype=complex).copy()
+            vc = np.asarray(vc0[idx_t, idx_wl, idx_uvcoord], dtype=complex).copy()
             psi = np.arctan2(fyp0, fxp0)[idx_uvcoord]
             rotation_phase = self._rotation_phase(wl, t)
 
@@ -1022,9 +1012,8 @@ class oimComponentRadialProfile(
                     (-1j) ** m
                     * amp
                     * np.cos(m * (psi - phase))
-                    * mode_transform[tidx, idx_wl, idx_uvcoord]
+                    * mode_transform[idx_t, idx_wl, idx_uvcoord]
                 )
-
             return (
                 vc
                 * self._ftTranslateFactor(ucoord, vcoord, wl, t)
@@ -1032,7 +1021,7 @@ class oimComponentRadialProfile(
                 * self._apply_extinction(wl)
             )
 
-        # Unmodified symmetric case from the upstream implementation.
+        # NOTE: Symmetric case.
         vc0 *= (
             self._ftTranslateFactor(
                 ucoord0[np.newaxis, np.newaxis],
@@ -1043,9 +1032,7 @@ class oimComponentRadialProfile(
             * self.f(wl0, t0)
             * self._apply_extinction(wl0)[np.newaxis, :, np.newaxis]
         )
-
-        # FIXME: Test if correct for ``(Ir0.shape[0] = nt0) != 1``
-        return vc0[idx_t if Ir0.shape[0] != 1 else 0, idx_wl, idx_uvcoord]
+        return vc0[idx_t, idx_wl, idx_uvcoord]
 
 
 class oimComponentFitsImage(oimComponentImage):
