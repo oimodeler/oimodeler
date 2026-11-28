@@ -13,11 +13,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
+      - name: Setup pixi
+        uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          environments: test
+          cache: true
 
-      - name: Install Python 3.9
-        run: uv python pin 3.9
-
-      - name: Run tests
-        run: uvx --refresh --with .[test] pytest
+      - name: Run pytest
+        run: pixi run -e test test-all-parallel
