@@ -60,11 +60,12 @@ class oimRadialPowRing(oimComponentRadialProfile):
         )
         self._eval(**kwargs)
 
+    # FIXME: This doesn't support wavelength- or time-dependent parameters.
     @property
     def r(self):
         """Gets the radial profile [mas]."""
-        dim = self.dim.value
-        rin, rout = self.din.value / 2, self.dout.value / 2
+        dim = self.dim()
+        rin, rout = self.din() / 2, self.dout() / 2
         grid_type = oimOptions.model.grid.type
         if grid_type == "linear":
             self._r = np.linspace(rin, rout, dim)
@@ -94,7 +95,7 @@ class oimRadialPowRing(oimComponentRadialProfile):
         -------
         radial_profile : numpy.ndarray
         """
-        rin, rout = self.din.value / 2, self.dout.value / 2
+        rin, rout = self.din() / 2, self.dout() / 2
         image = ((r >= rin) & (r <= rout)) * (r / rin) ** self.p(wl, t)
         return image * np.ones_like(wl)
 
@@ -153,11 +154,12 @@ class oimRadialPowRing2(oimComponentRadialProfile):
         )
         self._eval(**kwargs)
 
+    # FIXME: This doesn't support wavelength- or time-dependent parameters.
     @property
     def r(self):
         """Gets the radial profile [mas]."""
-        rin, dim = self.din.value / 2, self.dim.value
-        rout = rin + self.w.value
+        rin, dim = self.din() / 2, self.dim()
+        rout = rin + self.w()
         grid_type = oimOptions.model.grid.type
         if grid_type == "linear":
             self._r = np.linspace(rin, rout, dim)
@@ -205,6 +207,7 @@ class oimRadialExpRing(oimComponentRadialProfile):
         self.params["dim"] = oimParam(base="dim")
         self._eval(**kwargs)
 
+    # FIXME: This doesn't support wavelength- or time-dependent parameters.
     @property
     def r(self):
         if False:
@@ -214,7 +217,7 @@ class oimRadialExpRing(oimComponentRadialProfile):
             fwhm_max, r0_max = self.fwhm(1e99), self.d(1e99)
 
         rmax = r0_max + 8 * fwhm_max
-        self._r = np.linspace(0, 1, self.dim.value) * rmax
+        self._r = np.linspace(0, 1, self.dim()) * rmax
         return self._r
 
     def _radialProfileFunction(self, r, wl, t):

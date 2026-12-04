@@ -12,7 +12,12 @@ import astropy.units as u
 import numpy as np
 import pytest
 
-from oimodeler.oimParam import oimInterp, oimParam, oimParamInterpolator
+from oimodeler.oimParam import (
+    oimInterp,
+    oimParam,
+    oimParamInterpolator,
+    oimParamLinkerFunction,
+)
 
 from .helpers import assert_intp_equal, assert_param_equal
 
@@ -151,6 +156,52 @@ class TestOimParam:
 
 class TestOimParamLinker:
     """Test serialisation of oimParamLinker."""
+
+    @pytest.fixture
+    def T0(self) -> oimParam:
+        return oimParam(name="T0", value=1500 * u.K)
+
+    def test_linking(self, T0: oimParam) -> None:
+        """Test the linking."""
+
+        def Rsub(T0):
+            return (1500 / T0) ** (-1 / 0.5)
+
+        rin = oimParamLinkerFunction(T0, Rsub)
+        assert rin() == 1
+
+        rin = oimParamLinkerFunction(T0, Rsub)
+        with pytest.raises(ValueError):
+            rin.qty()
+
+        rin = oimParamLinkerFunction(T0, Rsub, u.au)
+        assert rin.qty() == 1 * u.au
+
+    class TestSerialisation:
+        @pytest.mark.skip(reason="Test not yet implemented.")
+        def test_roundtrip(self) -> None:
+            """Tests serialisation and deserialisation of the same object
+            for multiple cycles."""
+
+        @pytest.mark.skip(reason="Test not yet implemented.")
+        def test_deepcopy(self) -> None:
+            """Tests serialisation of a deepcopy."""
+
+        @pytest.mark.skip(reason="Test not yet implemented.")
+        def test_shallow_copy(self) -> None:
+            """Tests serialisation of a shallow copy."""
+
+        @pytest.mark.skip(reason="Test not yet implemented.")
+        def test_pickle(self) -> None:
+            """Test pickle serialisation."""
+
+        @pytest.mark.skip(reason="Test not yet implemented.")
+        def test_json(self) -> None:
+            """Tests JSON serialisation."""
+
+
+class TestOimParamLinkerFunction:
+    """Test serialisation of oimParamLinkerFunction."""
 
     class TestSerialisation:
         @pytest.mark.skip(reason="Test not yet implemented.")

@@ -174,11 +174,12 @@ class oimTempGrad(oimComponentRadialProfile):
         self.params["f"].free = False
         self._eval(**kwargs)
 
+    # FIXME: This doesn't support wavelength- or time-dependent parameters.
     @property
-    def r(self) -> NDArray[np.float64]:
+    def r(self) -> NDArray[np.floating]:
         """Gets the radial profile (mas)."""
-        rin, rout = self.rin.value, self.rout.value
-        dim, dist = self.dim.value, self.dist.value
+        rin, rout = self.rin(), self.rout()
+        dim, dist = self.dim(), self.dist()
 
         rin, rout = rin / dist * 1e3, rout / dist * 1e3
         if oimOptions.model.grid.type == "linear":
@@ -191,26 +192,28 @@ class oimTempGrad(oimComponentRadialProfile):
 
         return self._r
 
+    # FIXME: This doesn't support wavelength- or time-dependent parameters.
     @property
     def Tin(self) -> float:
         """Gets the temperature at the inner radius."""
-        r0_mas = self.r0.value / self.dist.value * 1e3
-        rin_mas = self.rin.value / self.dist.value * 1e3
-        return self.T0.value * (rin_mas / r0_mas) ** self.q.value
+        r0_mas = self.r0() / self.dist() * 1e3
+        rin_mas = self.rin() / self.dist() * 1e3
+        return self.T0() * (rin_mas / r0_mas) ** self.q()
 
+    # FIXME: This doesn't support wavelength- or time-dependent parameters.
     @Tin.setter
     def Tin(self, value: float) -> None:
         """Sets the reference temperature from that at the inner radius."""
-        r0_mas = self.r0.value / self.dist.value * 1e3
-        rin_mas = self.rin.value / self.dist.value * 1e3
-        self.T0.value = value * (rin_mas / r0_mas) ** -self.q.value
+        r0_mas = self.r0() / self.dist() * 1e3
+        rin_mas = self.rin() / self.dist() * 1e3
+        self.T0.value = value * (rin_mas / r0_mas) ** -self.q()
 
     def _radialProfileFunction(
         self,
-        r: NDArray[np.float64],
-        wl: NDArray[np.float64],
-        t: NDArray[np.float64],
-    ) -> NDArray[np.float64]:
+        r: NDArray[np.floating],
+        wl: NDArray[np.floating],
+        t: NDArray[np.floating],
+    ) -> NDArray[np.floating]:
         """Computes a radial, temperature-gradient profile from a dust-surface
         density and temperature profile.
 
@@ -229,16 +232,16 @@ class oimTempGrad(oimComponentRadialProfile):
 
         Notes
         -----
-        This ``radialProfile`` is time independent.
+        This profile is time independent.
         """
-        dist = self.dist.value
+        dist = self.dist(wl, t)
         kappa_abs, p = self.kappa_abs(wl, t), self.p(wl, t)
         if "kappa_cont" in self.params:
-            ratio = self.kappa_ratio.value
+            ratio = self.kappa_ratio(wl, t)
             kappa_cont = self.kappa_cont(wl, t)
             kappa_abs = (1 - ratio) * kappa_abs + ratio * kappa_cont
 
-        elong = 1 / self.cosi.value if self.flat else self.elong.value
+        elong = 1 / self.cosi(wl, t) if self.flat else self.elong(wl, t)
         rin, rout, r0 = self.rin(wl, t), self.rout(wl, t), self.r0(wl, t)
         if self.compute_sigma0:
             rin_cm = self.rin.qty(wl, t).to(u.cm).value
@@ -248,9 +251,7 @@ class oimTempGrad(oimComponentRadialProfile):
 
             # FIXME: Check if the np.isclose is actually correct?
             if np.isclose(p, -2, rtol=1e-2):
-                sigma0 = dust_mass / (
-                    2.0 * np.pi * np.log(rout_cm / rin_cm) * r0_cm**2
-                )
+                sigma0 = dust_mass / (2.0 * np.pi * np.log(rout_cm / rin_cm) * r0_cm**2)
             else:
                 f = (rout_cm ** (2 + p) - rin_cm ** (2 + p)) / (2 + p)
                 sigma0 = dust_mass / (2.0 * np.pi * f * r0_cm ** (-p))

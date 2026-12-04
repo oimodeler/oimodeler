@@ -48,7 +48,24 @@ OPERATORS = {
 }
 
 
-class oimParam(SerializeMixIn):
+# TODO: Perhaps this could be improved or implemented differently.
+class QuantityMixIn:
+    """Mixin that adds quantity support to any inheriting class."""
+
+    def quantity(self, wl=None, t=None):
+        """Returns the `__call__` function multiplied by the parameter's ``unit``."""
+        if self.unit is None:
+            raise ValueError(
+                f"A unit needs to be passed to the {self.__class__.__name__} class "
+                "class to enable quantity/qty support "
+            )
+
+        return self.__call__(wl, t) * self.unit
+
+    qty = quantity
+
+
+class oimParam(SerializeMixIn, QuantityMixIn):
     """Class of model parameters.
 
     Parameters
@@ -151,10 +168,6 @@ class oimParam(SerializeMixIn):
         except AttributeError:
             return f"oimParam at {hex(id(self))} is  {type(self)}"
 
-    def quantity(self, wl=None, t=None):
-        """Returns the `__call__` function multiplied by the parameter's ``unit``."""
-        return self.__call__(wl, t) * self.unit
-
     def set(self, **kwargs):
         for key, value in kwargs.items():
             try:
@@ -228,11 +241,9 @@ class oimParam(SerializeMixIn):
 
         return param
 
-    # NOTE: Class aliases
-    qty = quantity
 
-
-class oimParamLinker(SerializeMixIn):
+# TODO: Find a better way for the unit to be defined. Perhaps by the linked parameter.
+class oimParamLinker(SerializeMixIn, QuantityMixIn):
     """Class to directly link two :class:`oimParam <oimodeler.oimParam.oimParam>`."""
 
     def __init__(
@@ -265,7 +276,7 @@ class oimParamLinker(SerializeMixIn):
 
     @property
     def unit(self):
-        """Returns the unit of the oimParamLinker."""
+        """Returns the unit of the parameter linker."""
         return self.param.unit
 
     def __call__(self, wl=None, t=None):
@@ -276,16 +287,30 @@ class oimParamLinker(SerializeMixIn):
         return reduce(self.op, values)
 
 
-class oimParamLinkerFunction(SerializeMixIn):
+# TODO: Find a better way for the unit to be defined. Perhaps by the linked parameter.
+class oimParamLinkerFunction(SerializeMixIn, QuantityMixIn):
     """Class to directly link some :class:`oimParam <oimodeler.oimParam.oimParam>`
-    using a user-defined function"""
+    using a user-defined function.
 
-    def __init__(self, params: Iterable[oimParam], func: Callable) -> None:
+    Parameters
+    ----------
+    params : iterable of oimParam
+        The input parameters for the linker function.
+    func : callable
+        The linker function.
+    unit : astropy.units.Quantity, optional
+        The unit of the parameter linker function. Defaults to ``None``.
+    """
+
+    def __init__(
+        self, params: Iterable[oimParam], func: Callable, unit: u.Quantity | None = None
+    ) -> None:
         self.params = params
         if type(params) != type([]):
             self.params = [self.params]
 
         self.func = func
+        self.unit = unit
 
     def __call__(self, wl=None, t=None):
         params = []
@@ -295,8 +320,18 @@ class oimParamLinkerFunction(SerializeMixIn):
         return self.func(*params)
 
 
-class oimParamNorm(SerializeMixIn):
+# TODO: Find a better way for the unit to be defined. Perhaps by the linked parameter.
+class oimParamNorm(SerializeMixIn, QuantityMixIn):
     """Class to normalize a list of :class:`oimParam <oimodeler.oimParam.oimParam>`.
+
+    Parameters
+    ----------
+    params : oimParam or iterable of oimParam
+        The input parameters for the linker function.
+    func : callable
+        The value to be normed to. Defaults to ``1``.
+    unit : astropy.units.Quantity, optional
+        The unit of the parameter norm. Defaults to ``None``.
 
     Example
     -------
@@ -306,7 +341,7 @@ class oimParamNorm(SerializeMixIn):
     """
 
     def __init__(
-        self, params: oimParam | list[oimParam] = [], norm: float = 1.0
+        self, params: oimParam | Iterable[oimParam] = [], norm: float = 1.0
     ) -> None:
         self.params = params
         if not isinstance(params, (list, tuple, np.ndarray)):
@@ -315,11 +350,10 @@ class oimParamNorm(SerializeMixIn):
         self.norm = norm
         self.free = False
 
-    # FIXME: This doesn't work as self.params is a list (no "unit" attribute).
     @property
     def unit(self):
         """Returns the unit of the parameter norm."""
-        return self.params.unit
+        return self.params[0].unit
 
     def __call__(self, wl=None, t=None):
         remainder = self.norm
