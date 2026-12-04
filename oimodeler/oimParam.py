@@ -48,10 +48,6 @@ OPERATORS = {
     "**": operator.pow,
 }
 
-# NOTE: Will be lazy loaded by the oimParam.deserialize method or the
-# oimInterp class when needed
-OIM_PARAM_MODULE = None
-
 
 class oimParam(SerializeMixIn):
     """Class of model parameters.
@@ -215,16 +211,9 @@ class oimParam(SerializeMixIn):
         """Deserializes into an `oimParam <oimodeler.oimParam.oimParam>`_
         /`oimParamInterpolator <oimodeler.oimParam.oimParamInterpolator>`_/
         `oimParamNorm <oimodeler.oimParam.oimParamNorm>`_."""
-        ser = copy.deepcopy(ser)
+        ser, param = copy.deepcopy(ser), oimParam()
         if "class" in ser:
-            global OIM_PARAM_MODULE
-
-            if OIM_PARAM_MODULE is None:
-                OIM_PARAM_MODULE = sys.modules[__name__]
-
-            param = getattr(OIM_PARAM_MODULE, ser.pop("class"))()
-        else:
-            param = oimParam()
+            param = getattr(sys.modules[__name__], ser.pop("class"))()
 
         for key, value in ser.items():
             try:
@@ -309,7 +298,6 @@ class oimParamLinkerFunction(SerializeMixIn):
         self.func = func
 
     def __call__(self, wl=None, t=None):
-
         params = []
         for p in self.params:
             params.append(p(wl, t))
@@ -426,12 +414,7 @@ class oimInterp:
         self.kwargs = kwargs
         self.type = _interpolators[name]
         if isinstance(self.type, str):
-            global OIM_PARAM_MODULE
-
-            if OIM_PARAM_MODULE is None:
-                OIM_PARAM_MODULE = sys.modules[__name__]
-
-            self.type = getattr(OIM_PARAM_MODULE, self.type)
+            self.type = getattr(sys.modules[__name__], self.type)
 
 
 # TODO: Is the inheritance from oimParam required?
