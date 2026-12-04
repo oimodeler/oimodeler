@@ -204,20 +204,20 @@ class oimParam(SerializeMixIn):
 
         return ser
 
-    # TODO: Remove this method from this class and implement it in all oimParam... classes?
-    # TODO: Make the oimParamNorm link to the correct parameter
-    @staticmethod
-    def deserialize(ser: dict[str, Any]):
+    # FIXME: Make oimParamNorm link to the correct parameter. Currently
+    # the linking is not kept up after deserialisation.
+    @classmethod
+    def deserialize(cls, ser: dict[str, Any]):
         """Deserializes into an `oimParam <oimodeler.oimParam.oimParam>`_
         /`oimParamInterpolator <oimodeler.oimParam.oimParamInterpolator>`_/
         `oimParamNorm <oimodeler.oimParam.oimParamNorm>`_."""
-        ser, param = copy.deepcopy(ser), oimParam()
+        ser, param = copy.deepcopy(ser), cls()
         if "class" in ser:
             param = getattr(sys.modules[__name__], ser.pop("class"))()
 
         for key, value in ser.items():
             try:
-                value = oimParam.deserialize(value)
+                value = cls.deserialize(value)
             except (AttributeError, TypeError):
                 pass
 
@@ -226,7 +226,7 @@ class oimParam(SerializeMixIn):
                 and np.array(value).shape != ()
             ):
                 try:
-                    value = [oimParam.deserialize(v) for v in value]
+                    value = [cls.deserialize(v) for v in value]
                 except AttributeError:
                     pass
             elif key in ["min", "max"] and value in ["-inf", "inf", "nan"]:
@@ -321,7 +321,7 @@ class oimParamNorm(SerializeMixIn):
         self.norm = norm
         self.free = False
 
-    # FIXME: This doesn't work as self.params is a list (no "unit" attribute)
+    # FIXME: This doesn't work as self.params is a list (no "unit" attribute).
     @property
     def unit(self):
         """Returns the unit of the oimParamNorm."""
@@ -369,8 +369,8 @@ class oimParamNorm(SerializeMixIn):
         ser["class"] = type(self).__name__
         return ser
 
-    @staticmethod
-    def deserialize(ser: dict[str, Any]) -> "oimParamNorm":
+    @classmethod
+    def deserialize(cls, ser: dict[str, Any]):
         """Deserializes into an oimParamNorm."""
         return oimParam.deserialize(ser)
 
@@ -504,8 +504,8 @@ class oimParamInterpolator(oimParam, SerializeMixIn):
         ser["class"] = type(self).__name__
         return ser
 
-    @staticmethod
-    def deserialize(ser: dict[str, Any]) -> "oimParamInterpolator":
+    @classmethod
+    def deserialize(cls, ser: dict[str, Any]) -> "oimParamInterpolator":
         """Deserializes into an oimParamInterpolator."""
         return oimParam.deserialize(ser)
 
@@ -520,7 +520,7 @@ class oimParamInterpolator(oimParam, SerializeMixIn):
                 try:
                     pi.__dict__[key] = value
                 except NameError:
-                    print("Not valid parameter : {}".format(value))
+                    print(f"Not valid parameter : {value}")
 
 
 class oimParamInterpolatorKeyframes(oimParamInterpolator):

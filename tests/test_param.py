@@ -3,7 +3,10 @@ Tests for the oimodeler.oimParam module.
 """
 
 import copy
+import json
+import pickle
 import warnings
+from pathlib import Path
 
 import astropy.units as u
 import numpy as np
@@ -117,6 +120,34 @@ class TestOimParam:
             state["name"] = "modified"
             assert param.name == "modified"
 
+        def test_pickle(self, param: oimParam, tmp_path_factory: Path) -> None:
+            """Test pickle serialisation."""
+            tmp_dir = tmp_path_factory.mktemp("data")
+            pkl_path = tmp_dir / "serialised.pkl"
+
+            with open(pkl_path, "wb") as f:
+                pickle.dump(param, f)
+
+            with open(pkl_path, "rb") as f:
+                restored = pickle.load(f)
+
+            assert_param_equal(param, restored)
+
+        def test_json(self, param: oimParam, tmp_path_factory: Path) -> None:
+            """Tests JSON serialisation."""
+            tmp_dir = tmp_path_factory.mktemp("data")
+            json_path = tmp_dir / "serialised.json"
+
+            state = param.serialize()
+            with open(json_path, "w") as f:
+                json.dump(state, f)
+
+            with open(json_path, "r") as f:
+                restored = json.load(f)
+
+            assert restored == state
+            assert_param_equal(param, oimParam.deserialize(restored))
+
 
 class TestOimParamLinker:
     """Test serialisation of oimParamLinker."""
@@ -135,6 +166,14 @@ class TestOimParamLinker:
         def test_shallow_copy(self) -> None:
             """Tests serialisation of a shallow copy."""
 
+        @pytest.mark.skip(reason="Test not yet implemented.")
+        def test_pickle(self) -> None:
+            """Test pickle serialisation."""
+
+        @pytest.mark.skip(reason="Test not yet implemented.")
+        def test_json(self) -> None:
+            """Tests JSON serialisation."""
+
 
 class TestOimParamNorm:
     """Test serialisation of oimParamNorm."""
@@ -152,6 +191,14 @@ class TestOimParamNorm:
         @pytest.mark.skip(reason="Test not yet implemented.")
         def test_shallow_copy(self) -> None:
             """Tests serialisation of a shallow copy."""
+
+        @pytest.mark.skip(reason="Test not yet implemented.")
+        def test_pickle(self) -> None:
+            """Test pickle serialisation."""
+
+        @pytest.mark.skip(reason="Test not yet implemented.")
+        def test_json(self) -> None:
+            """Tests JSON serialisation."""
 
 
 class TestOimParamInterpolator:

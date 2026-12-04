@@ -29,9 +29,7 @@ def assert_param_equal(original: oimParam, restored: oimParam) -> bool:
     return result
 
 
-def assert_intp_equal(
-    original: oimParamInterpolator, restored: oimParamInterpolator
-):
+def assert_intp_equal(original: oimParamInterpolator, restored: oimParamInterpolator):
     """Compares an original to a restored oimParamInterpolator."""
     original_dict = copy.deepcopy(original.__dict__)
     for key, value in original_dict.items():
@@ -50,9 +48,7 @@ def assert_intp_equal(
             assert value == value_res
 
 
-def assert_component_equal(
-    original: oimComponent, restored: oimComponent
-) -> bool:
+def assert_component_equal(original: oimComponent, restored: oimComponent) -> bool:
     """Compares an original to a restored oimComponent."""
     original_dict = copy.deepcopy(original.__dict__)
     del original_dict["params"]
@@ -67,14 +63,12 @@ def assert_component_equal(
         if isinstance(value, oimParam):
             res = assert_param_equal(value, value_res)
         else:
-            res = value == value_res
+            res = np.all(value == value_res)
 
         results.append(res)
 
     for name, param in original.params.items():
-        results.append(
-            assert_param_equal(param, restored.params.get(name, oimParam()))
-        )
+        results.append(assert_param_equal(param, restored.params.get(name, oimParam())))
 
     result = all(results)
     assert result

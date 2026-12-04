@@ -320,6 +320,8 @@ OI_FLUX_COLUMNS = [
 
 
 class SerializeMixIn:
+    """Mixin that adds serialisation to any inheriting class."""
+
     def __getstate__(self):
         return self.serialize()
 
@@ -330,24 +332,22 @@ class SerializeMixIn:
 
     def serialize(self, skip_copy: bool = False) -> dict[str, Any]:
         raise NotImplementedError(
-            "Serialization of oimParamLinkerFunction not yet implemented."
+            f"Serialization of {self.__class__.__name__} not implemented."
         )
 
-    @staticmethod
-    def deserialize(ser: dict[str, Any]):
-        raise NotImplementedError(
-            "Deserialization of oimParamLinkerFunction not yet implemented."
-        )
+    @classmethod
+    def deserialize(cls, ser: dict[str, Any]):
+        raise NotImplementedError(f"Deserialization of {cls.__name__} not implemented.")
 
 
 def _serialize_function(fn: Callable) -> str:
-    """Serialises a function JSON safe."""
+    """Serialises a function JSON safely."""
     payload = f"{fn.__module__}|{fn.__qualname__}".encode()
     return f"fn::{base64.urlsafe_b64encode(payload).decode()}"
 
 
 def _deserialize_function(value: str) -> Callable:
-    """Deserialises a function JSON safe."""
+    """Deserialises a function JSON safely."""
     payload = base64.urlsafe_b64decode(value.removeprefix("fn::")).decode()
     module_name, qualname = payload.split("|", 1)
     obj = importlib.import_module(module_name)

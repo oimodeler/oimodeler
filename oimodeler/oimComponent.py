@@ -152,9 +152,8 @@ class oimComponent(SerializeMixIn):
         """Gets the wavelengths."""
         return self.__wl
 
-    # NOTE: .__wl or .__t is not the cleanest approach for serialisation (MBS).
-    # Python adds, for instance, _oimComponent__wl automatically, making it harder
-    # to directly serialise
+    # FIXME: ``__wl`` or ``__t`` is not the best for serialisation as Python
+    # automatically adds the parent class (e.g. ``_oimComponent__wl``) -- #MS.
     @_wl.setter
     def _wl(self, value: Any) -> np.ndarray | None:
         """Sets the wavelengths."""
@@ -171,6 +170,8 @@ class oimComponent(SerializeMixIn):
             value = [value]
         self.__wl = np.array(value)
 
+    # FIXME: ``__wl`` or ``__t`` is not the best for serialisation as Python
+    # automatically adds the parent class (e.g. ``_oimComponent__wl``) -- #MS.
     @property
     def _t(self) -> np.ndarray:
         """Gets the times."""
@@ -327,9 +328,10 @@ class oimComponent(SerializeMixIn):
     def deserialize(cls, ser: dict[str, Any]) -> "oimComponent":
         """Deserializes into an oimComponent."""
         cls = copy.deepcopy(cls)
+
         # HACK: This makes sure that that things like "elliptic", "flat",
         # "extincted", or any future additions are read in first as they
-        # set/enable/remove certain parameters
+        # set/enable/remove certain parameters.
         for key, value in ser["other"].items():
             if isinstance(value, list):
                 value = np.array(value)

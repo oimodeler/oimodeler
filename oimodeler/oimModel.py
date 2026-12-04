@@ -37,8 +37,7 @@ from .oimParam import (
 )
 from .oimUtils import SerializeMixIn, oimWarning
 
-# NOTE: Will be lazy loaded by the oimModel.deserialize function when needed
-COMPONENT_MODULES = []
+COMPONENT_MODULES = [v for k, v in sys.modules.items() if "component" in k.lower()]
 
 
 class oimModel(SerializeMixIn):
@@ -79,11 +78,11 @@ class oimModel(SerializeMixIn):
             self.extParams = extParams
 
     def __str__(self):
-        """Return a string representation of the model"""
+        """Return string representation."""
         return "\n".join(["Model with", *[comp.__str__() for comp in self.components]])
 
     def __repr__(self):
-        """Return a string representation of the model"""
+        """Return string representation."""
         return "\n".join(
             [
                 f"oimModel at {hex(id(self))!s}:",
@@ -93,7 +92,7 @@ class oimModel(SerializeMixIn):
 
     @property
     def shortname(self):
-        """Return a short name of the model"""
+        """Return short name."""
         return " + ".join([comp.shortname for comp in self.components])
 
     def serialize(self, skip_copy: bool = False) -> dict[str, Any]:
@@ -139,13 +138,6 @@ class oimModel(SerializeMixIn):
     @classmethod
     def deserialize(cls, ser: dict[str, Any]) -> oimModel:
         """Deserializes into an oimModel."""
-        global COMPONENT_MODULES
-
-        if not COMPONENT_MODULES:
-            for MODULE_NAME, MODULE in sys.modules.items():
-                if "component" in MODULE_NAME.lower():
-                    COMPONENT_MODULES.append(MODULE)
-
         model, components = cls(), []
         for name, ser_comp in ser["components"]:
             for module in COMPONENT_MODULES:

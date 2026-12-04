@@ -4,6 +4,7 @@ Tests for the oimodeler.oimModel module.
 
 import copy
 import json
+import pickle
 from pathlib import Path
 
 import pytest
@@ -43,8 +44,21 @@ class TestSerialisation:
         state["components"][0][1]["params"]["x"]["value"] = 999
         assert tmp_model.components[0].x.value == 999
 
-    def test_json_serialisation(self, model: oimModel, tmp_path_factory: Path) -> None:
-        """Tests the JSON serialisation."""
+    def test_pickle(self, model: oimModel, tmp_path_factory: Path) -> None:
+        """Test pickle serialisation."""
+        tmp_dir = tmp_path_factory.mktemp("data")
+        pkl_path = tmp_dir / "serialised.pkl"
+
+        with open(pkl_path, "wb") as f:
+            pickle.dump(model, f)
+
+        with open(pkl_path, "rb") as f:
+            restored = pickle.load(f)
+
+        assert_model_equal(model, restored)
+
+    def test_json(self, model: oimModel, tmp_path_factory: Path) -> None:
+        """Tests JSON serialisation."""
         tmp_dir = tmp_path_factory.mktemp("data")
         json_path = tmp_dir / "serialised.json"
 

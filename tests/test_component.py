@@ -2,6 +2,10 @@
 Tests for the oimodeler.oimComponent module.
 """
 
+import json
+import pickle
+from pathlib import Path
+
 import numpy as np
 import pytest
 from scipy.integrate import simpson
@@ -95,13 +99,13 @@ class TestOimComponent:
         expected = f"x={component.x.value:.2f} y={component.y.value:.2f} f={component.f.value:.2f}"
         assert component._paramstr() == expected
 
-    # NOTE: Is this test needed?
+    # TODO: Is this test needed?
     def test_str(self, component: oimComponent) -> None:
         """Test oimComponent's string representation."""
         expected = f"{component.name}: {component._paramstr()}"
         assert component.__str__() == expected
 
-    # NOTE: Is this test needed?
+    # TODO: Is this test needed?
     def test_repr(self, component: oimComponent) -> None:
         """Test oimComponent's console representation."""
         expected = f"{component.__class__.__name__} at {hex(id(component))}: {component._paramstr()}"
@@ -157,6 +161,42 @@ class TestOimComponent:
             # NOTE: Currently "other" contains only shallow copies
             state["other"]["elliptic"] = False
             assert fourier_component.elliptic
+
+        @pytest.mark.skip(reason="Implement this test.")
+        def test_pickle(
+            self, fourier_component: oimComponent, tmp_path_factory: Path
+        ) -> None:
+            """Test pickle serialisation."""
+            tmp_dir = tmp_path_factory.mktemp("data")
+            pkl_path = tmp_dir / "serialised.pkl"
+
+            with open(pkl_path, "wb") as f:
+                pickle.dump(fourier_component, f)
+
+            with open(pkl_path, "rb") as f:
+                restored = pickle.load(f)
+
+            assert_component_equal(fourier_component, restored)
+
+        @pytest.mark.skip(reason="Implement this test.")
+        def test_json(
+            self, fourier_component: oimComponent, tmp_path_factory: Path
+        ) -> None:
+            """Tests JSON serialisation."""
+            tmp_dir = tmp_path_factory.mktemp("data")
+            json_path = tmp_dir / "serialised.json"
+
+            state = fourier_component.serialize()
+            with open(json_path, "w") as f:
+                json.dump(state, f)
+
+            with open(json_path, "r") as f:
+                restored = json.load(f)
+
+            assert restored == state
+            assert_component_equal(
+                fourier_component, oimComponent.deserialize(restored)
+            )
 
 
 class TestOimComponentRadialProfile:
