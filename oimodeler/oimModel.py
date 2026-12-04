@@ -17,7 +17,7 @@ from matplotlib import colors
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.ticker import ScalarFormatter
-from numpy.typing import ArrayLike
+from numpy.typing import ArrayLike, NDArray
 
 from oimodeler.oimOptions import oimOptions
 
@@ -64,7 +64,7 @@ class oimModel(SerializeMixIn):
         *components: list[oimComponent] | tuple[oimComponent] | np.ndarray,
         extParams: ArrayLike = [],
     ) -> None:
-        """Constructor of the class"""
+        """Initialise a new model instance."""
         if len(components) == 1 and isinstance(
             components[0], (list, tuple, np.ndarray)
         ):
@@ -78,11 +78,11 @@ class oimModel(SerializeMixIn):
             self.extParams = extParams
 
     def __str__(self):
-        """Return string representation."""
+        """String representation of the model."""
         return "\n".join(["Model with", *[comp.__str__() for comp in self.components]])
 
     def __repr__(self):
-        """Return string representation."""
+        """String representation of the model."""
         return "\n".join(
             [
                 f"oimModel at {hex(id(self))!s}:",
@@ -92,18 +92,20 @@ class oimModel(SerializeMixIn):
 
     @property
     def shortname(self):
-        """Return short name."""
+        """Short name of the model."""
         return " + ".join([comp.shortname for comp in self.components])
 
     def serialize(self, skip_copy: bool = False) -> dict[str, Any]:
-        """Serializes the oimModel.
+        """Serialises the model.
 
         Parameters
         ----------
         skip_copy : bool, optional
-            If "True" skips the top-level deepcopy of oimModel.
-            Sub-level deepcopies (e.g. oimComponent or oimParam)
-            are skipped by default. Default is False.
+            If ``True``, skips the top-level deepcopy.
+            Sub-level deepcopies (e.g.
+            :class:`oimComponent <oimodeler.oimComponent.oimComponent>`
+            or :class:`oimParam <oimodeler.oimParam.oimParam>`) are skipped by default.
+            Defaults to ``False``.
         """
         ser = {"components": [], "other": {}}
         components = self.components
@@ -137,7 +139,7 @@ class oimModel(SerializeMixIn):
 
     @classmethod
     def deserialize(cls, ser: dict[str, Any]) -> oimModel:
-        """Deserializes into an oimModel."""
+        """Deserialises into a model."""
         model, components = cls(), []
         for name, ser_comp in ser["components"]:
             for module in COMPONENT_MODULES:
@@ -164,7 +166,7 @@ class oimModel(SerializeMixIn):
         vcoord: ArrayLike,
         wl: ArrayLike | None = None,
         t: ArrayLike | None = None,
-    ) -> np.ndarray:
+    ) -> NDArray[np.floating]:
         """Compute and return the complex coherent flux for an array of u,v
         (and optionally wavelength and time) coordinates.
 
@@ -181,7 +183,7 @@ class oimModel(SerializeMixIn):
 
         Returns
         -------
-        numpy.ndarray
+        NDArray[np.floating]
             The complex coherent flux. The same size as u & v
         """
         res = complex(0, 0)
@@ -196,7 +198,7 @@ class oimModel(SerializeMixIn):
         Parameters
         ----------
         free : bool, optional
-            If True retrieve the free parameters of the models only.
+            If ``True``, retrieve the free parameters of the models only.
             Defaults to ``False``.
 
         Returns

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """The oimParam.py module contains the definition of main model parameter class
 :class:`oimParam <oimodeler.oimParam.oimParam>`, as well as parameter linkers,
 normalizers ad interpolators.
@@ -106,7 +105,7 @@ class oimParam(SerializeMixIn):
         error: float | None = None,
         base: str = "",
     ):
-        """Initialize a new instance."""
+        """Initialise a new parameter instance."""
         defaults, skip_unit = _standardParameters.get(base, {}), False
         for k, v in _standardParameters["default"].items():
             if k == "unit" and skip_unit:
@@ -126,13 +125,12 @@ class oimParam(SerializeMixIn):
 
     def __call__(self, wl=None, t=None) -> float | np.ndarray:
         """The call function will be useful for wavelength or time dependent
-        parameters. In a simple `oimParam <oimodeler.oimParam.oimParam>`_ it
-        only returns the parameter's value.
+        parameters. Only returns the parameter's value by default.
         """
         return self.value
 
     def __str__(self):
-        """String representation."""
+        """String representation of a parameter."""
         try:
             return "oimParam {} = {} \xb1 {} {} range=[{},{}] {} ".format(
                 self.name,
@@ -144,23 +142,14 @@ class oimParam(SerializeMixIn):
                 "free" if self.free else "fixed",
             )
         except AttributeError:
-            return "oimParam is {}".format(type(self))
+            return f"oimParam is {type(self)}"
 
     def __repr__(self):
-        """String (console) representation."""
+        """REPL representation of a parameter."""
         try:
-            return "oimParam at {} : {}={} \xb1 {} {} range=[{},{}] free={} ".format(
-                hex(id(self)),
-                self.name,
-                self.value,
-                self.error,
-                self.unit.to_string(),
-                self.min,
-                self.max,
-                self.free,
-            )
+            return f"oimParam at {hex(id(self))} : {self.name}={self.value} \xb1 {self.error} {self.unit.to_string()} range=[{self.min},{self.max}] free={self.free} "
         except AttributeError:
-            return "oimParam at {} is  {}".format(hex(id(self)), type(self))
+            return f"oimParam at {hex(id(self))} is  {type(self)}"
 
     def quantity(self, wl=None, t=None):
         """Returns the `__call__` function multiplied by the parameter's ``unit``."""
@@ -174,13 +163,13 @@ class oimParam(SerializeMixIn):
                 print(f"Note valid parameter : {value}")
 
     def serialize(self, skip_copy: bool = False) -> dict[str, Any]:
-        """Serializes an `oimParam <oimodeler.oimParam.oimParam>`_/
-        `oimParamInterpolator <oimodeler.oimParam.oimParamInterpolator>`_.
+        """Serializes a parameter or
+        :class:`oimParamInterpolator <oimodeler.oimParam.oimParamInterpolator>`.
 
         Parameters
         ----------
         skip_copy : bool, optional
-            If ``True`` skips the top-level deepcopy of oimParam. Default is ``False``.
+            If ``True`` skips the top-level deepcopy of the parameter. Defaults to ``False``.
         """
         ser = self.__dict__
         if not skip_copy:
@@ -208,9 +197,10 @@ class oimParam(SerializeMixIn):
     # the linking is not kept up after deserialisation.
     @classmethod
     def deserialize(cls, ser: dict[str, Any]):
-        """Deserializes into an `oimParam <oimodeler.oimParam.oimParam>`_
-        /`oimParamInterpolator <oimodeler.oimParam.oimParamInterpolator>`_/
-        `oimParamNorm <oimodeler.oimParam.oimParamNorm>`_."""
+        """Deserializes the parameter into either of the following:
+         :class:`oimParam <oimodeler.oimParam.oimParam>`,
+        /:class:`oimParamInterpolator <oimodeler.oimParam.oimParamInterpolator>`/,
+        or :class:`oimParamNorm <oimodeler.oimParam.oimParamNorm>`."""
         ser, param = copy.deepcopy(ser), cls()
         if "class" in ser:
             param = getattr(sys.modules[__name__], ser.pop("class"))()
@@ -243,7 +233,7 @@ class oimParam(SerializeMixIn):
 
 
 class oimParamLinker(SerializeMixIn):
-    """Class to directly link two `oimParam <oimodeler.oimParam.oimParam>`_."""
+    """Class to directly link two :class:`oimParam <oimodeler.oimParam.oimParam>`."""
 
     def __init__(
         self,
@@ -256,13 +246,13 @@ class oimParamLinker(SerializeMixIn):
         Parameters
         ----------
         param : oimParam
-            the oimParam to link with.
+            The oimParam to link with.
         operator : str, optional
-            the operator to use. All python operators are available (case-insensitive) either
-            spelt out like "add" or with the symbol like ``"+"``. The default is ``"add"``.
+            The operator to use. All python operators are available (case-insensitive) either
+            spelt out (e.g. ``"add"``) or via symbol (e.g. ``"+"``). The default is ``"add"``.
         fact : float or oimParam or list of float or oimParam, optional
             The value used for the operation. Can be a list or a single value of float or
-            an :class:`oimParam`. The default is ``0``.
+            an :class:`oimParam <oimodeler.oimParam.oimParam>`. The default is ``0``.
         """
 
         self.param = param
@@ -287,44 +277,48 @@ class oimParamLinker(SerializeMixIn):
 
 
 class oimParamLinkerFunction(SerializeMixIn):
-    """Class to directly link some `oimParam <oimodeler.oimParam.oimParam>`_ using a user
-    function"""
+    """Class to directly link some :class:`oimParam <oimodeler.oimParam.oimParam>`
+    using a user-defined function"""
 
-    def __init__(self, params, func):
+    def __init__(self, params: Iterable[oimParam], func: Callable) -> None:
+        self.params = params
         if type(params) != type([]):
-            self.params = [params]
-        else:
-            self.params = params
+            self.params = [self.params]
+
         self.func = func
 
     def __call__(self, wl=None, t=None):
         params = []
         for p in self.params:
             params.append(p(wl, t))
+
         return self.func(*params)
 
 
 class oimParamNorm(SerializeMixIn):
-    """Class to normalize a list of `oimParam <oimodeler.oimParam.oimParam>`_.
+    """Class to normalize a list of :class:`oimParam <oimodeler.oimParam.oimParam>`.
 
-    Example :
-    p2 = oimParamNorm([p0, p1)]
+    Example
+    -------
+    >>> p2 = oimParamNorm([p0, p1)]
 
-    The value of p2 will always be 1-p2-p1
+    The value of ``p2`` will always be ``1-p2-p1``.
     """
 
-    def __init__(self, params: list[oimParam] = [], norm: float = 1.0) -> None:
-        if not isinstance(params, (list, tuple, np.ndarray)):
-            params = [params]
-
+    def __init__(
+        self, params: oimParam | list[oimParam] = [], norm: float = 1.0
+    ) -> None:
         self.params = params
+        if not isinstance(params, (list, tuple, np.ndarray)):
+            self.params = [self.params]
+
         self.norm = norm
         self.free = False
 
     # FIXME: This doesn't work as self.params is a list (no "unit" attribute).
     @property
     def unit(self):
-        """Returns the unit of the oimParamNorm."""
+        """Returns the unit of the parameter norm."""
         return self.params.unit
 
     def __call__(self, wl=None, t=None):
@@ -335,14 +329,14 @@ class oimParamNorm(SerializeMixIn):
         return remainder
 
     def serialize(self, skip_copy: bool = False) -> dict[str, Any]:
-        """Serializes the oimParamNorm.
+        """Serializes the parameter norm.
 
         Parameters
         ----------
         skip_copy : bool, optional
-            If "True" skips the top-level deepcopy of oimParamNorm.
-            Sub-level deepcopies (e.g. oimParam) are skipped by default.
-            Default is False.
+            If ``True`` skips the top-level deepcopy of the parameter norm.
+            Sub-level deepcopies (e.g. :class:`oimParam <oimodeler.oimParam.oimParam>`)
+            are skipped by default. Default is ``False``.
         """
         ser = self.__dict__
         if not skip_copy:
@@ -371,46 +365,41 @@ class oimParamNorm(SerializeMixIn):
 
     @classmethod
     def deserialize(cls, ser: dict[str, Any]):
-        """Deserializes into an oimParamNorm."""
+        """Deserializes into a parameter norm."""
         return oimParam.deserialize(ser)
 
 
 class oimInterp:
-    """
-    Macro to directly create an oimParamInterpolator
+    """Macro to create an :class:`oimParamInterpolator <oimodeler.oimParam.oimParamInterpolator>`.
 
-    Example :
+    Example
+    -------
+    >>> g = oim.oimGauss(fwhm=oim.oimInterp("wl", wl=[3e-6, 4e-6], values=[2, 8]))
 
-    .. code-block:: python
-
-        g = oim.oimGauss(fwhm=oim.oimInterp("wl", wl=[3e-6, 4e-6], values=[2, 8]))
-
-    This will create a gaussiand component and remplace the parameter fwhm by an
-    instance of the oimParamInterpolatorWl class (i.e., the wavelength linear
-    interpolator. The custom interpolator the reference to the interpolator
-    need to be added to the  :func:`_interpolators <oimodeler.oimParam._interpolators>`
-    dictionnary.
+    This will create a Gaussian component and replace the parameter ``fwhm`` by an
+    instance of the :class:`oimParamInterpolatorWl <oimodeler.oimParam.oimParamInterpolatorWl>`
+    class (i.e., the linear wavelength interpolator). For custom interpolators a reference to
+    the interpolator needs to be added to the ``_interpolators`` dictionary.
 
     Parameters
     ----------
     name : str
-        Keyname for the interpolators registered in the _interpolators
-        dictionary.
+        Name according to interpolators registered in the ``_interpolators`` dictionary.
     **kwargs : dict
-        Parameters from the create oimParamInterpolator-derived class.
+        Parameters from the parameter-interpolator derived class.
 
     Attributes
     ----------
     kwargs : dict
-        Parameters from the create oimParamInterpolator-derived class.
+        Parameters from the parameter-interpolator derived class.
     type : oimParamInterpolator
-        A param interpolator contained in the _interpolators dictionary.
-        For the local definition in the `oimParam` module, strings can be used.
-        To redefine the dictionary elements from outside, use the class
-        variables, otherwise the local definition will be used.
+        A param interpolator contained in the ``_interpolators`` dictionary. For the
+        local definition in the :mod:`oimParam <oimodeler.oimParam>` module,
+        strings can be used. To redefine the dictionary elements from outside, use the
+        class variables, otherwise the local definition will be used.
     """
 
-    def __init__(self, name, **kwargs):
+    def __init__(self, name: str, **kwargs):
         self.kwargs = kwargs
         self.type = _interpolators[name]
         if isinstance(self.type, str):
@@ -452,14 +441,14 @@ class oimParamInterpolator(oimParam, SerializeMixIn):
         return params
 
     def serialize(self, skip_copy: bool = False) -> dict[str, Any]:
-        """Serializes the oimParamInterpolator.
+        """Serializes the parameter interpolator.
 
         Parameters
         ----------
         skip_copy : bool, optional
-            If "True" skips the top-level deepcopy of oimParamInterpolator.
-            Sub-level deepcopies (e.g. oimParam) are skipped by default.
-            Default is False.
+            If ``True`` skips the top-level deepcopy of the parameter interpolator.
+            Sub-level deepcopies (e.g. :class:`oimParam <oimodeler.oimParam.oimParam>`)
+            are skipped by default. Default is ``False``.
         """
         ser = self.__dict__
         if not skip_copy:
@@ -505,7 +494,7 @@ class oimParamInterpolator(oimParam, SerializeMixIn):
         return ser
 
     @classmethod
-    def deserialize(cls, ser: dict[str, Any]) -> "oimParamInterpolator":
+    def deserialize(cls, ser: dict[str, Any]) -> oimParamInterpolator:
         """Deserializes into an oimParamInterpolator."""
         return oimParam.deserialize(ser)
 

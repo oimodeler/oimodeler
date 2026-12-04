@@ -82,7 +82,7 @@ class oimComponent(SerializeMixIn):
     name : str
         Name of the component.
     shortname : str
-        Short name for the component.
+        Short name of the component.
     description : str
         Description of the component.
     params : dict of str to oimParam
@@ -101,7 +101,7 @@ class oimComponent(SerializeMixIn):
     description = "Class from which all components are derived"
 
     def __init__(self, **kwargs):
-        """Create and initialize an instance of the oimComponent class."""
+        """Initialise a new component instance."""
         self._wl = None  # None value <=> All wavelengths (from Data)
         self._t = [0]  # This component is static
 
@@ -113,7 +113,7 @@ class oimComponent(SerializeMixIn):
         self._eval(**kwargs, checkParam=False)
 
     def _setup_mixins(self, kwargs) -> None:
-        """Set up additional component capabilities provided by mixins.
+        """Set up additional component capabilities provided by mixin classes.
 
         Initialization hook for mixins that extend the component's functionality,
         (e.g. elliptical geometry or wavelength-dependent extinction).
@@ -149,14 +149,14 @@ class oimComponent(SerializeMixIn):
 
     @property
     def _wl(self) -> np.ndarray:
-        """Gets the wavelengths."""
+        """Get the wavelength(s)."""
         return self.__wl
 
     # FIXME: ``__wl`` or ``__t`` is not the best for serialisation as Python
     # automatically adds the parent class (e.g. ``_oimComponent__wl``) -- #MS.
     @_wl.setter
     def _wl(self, value: Any) -> np.ndarray | None:
-        """Sets the wavelengths."""
+        """Set the wavelength(s)."""
         if value is None:
             self.__wl = None
             return None
@@ -174,12 +174,12 @@ class oimComponent(SerializeMixIn):
     # automatically adds the parent class (e.g. ``_oimComponent__wl``) -- #MS.
     @property
     def _t(self) -> np.ndarray:
-        """Gets the times."""
+        """Get the time(s)."""
         return self.__t
 
     @_t.setter
     def _t(self, value: Any) -> np.ndarray | None:
-        """Sets the times."""
+        """Set the time(s)."""
         if value is None:
             self.__t = None
             return None
@@ -222,8 +222,8 @@ class oimComponent(SerializeMixIn):
         wl: ArrayLike | None = None,
         t: ArrayLike | None = None,
     ) -> NDArray[np.floating]:
-        """Compute and return the complex coherent flux for an array of u,v
-        (and optionally wavelength and time ) coordinates
+        """Compute and return the complex coherent flux for an array of ``u``,``v``
+        (and optionally ``wl`` and ``t``) coordinates.
 
         Parameters
         ----------
@@ -250,7 +250,7 @@ class oimComponent(SerializeMixIn):
         wl: ArrayLike | None = None,
         t: ArrayLike | None = None,
     ) -> NDArray[np.floating]:
-        """Compute an image or image cube (if wavelength and time are given).
+        """Compute an image or image cube (if ``wl`` and ``t`` are given).
 
         Parameters
         ----------
@@ -278,19 +278,19 @@ class oimComponent(SerializeMixIn):
         return x - self.params["x"](wl, t), y - self.params["y"](wl, t)
 
     def getNonRegularImage(self, xx, yy, wl=None, t=None):
-        """Compute and return a non-regular image function at the xx, yy and
-        optional wl and t coordinates)"""
+        """Compute and return a non-regular image function at the ``xx``, ``yy``
+        (and optionally ``wl`` and ``t`` coordinates)."""
         return 0 * xx
 
     def serialize(self, skip_copy: bool = False) -> dict[str, Any]:
-        """Serializes the oimComponent.
+        """Serializes the component.
 
         Parameters
         ----------
         skip_copy : bool, optional
             If ``True`` skips the top-level deepcopy of oimComponent.
-            Sub-level deepcopies (e.g. oimParam) are skipped by default.
-            Defaults to ``False``.
+            Sub-level deepcopies (e.g. :class:`oimParam <oimodeler.oimParam.oimParam>`)
+            are skipped by default. Defaults to ``False``.
         """
         ser = {"params": {}, "other": {}}
         params = self.params
@@ -326,7 +326,7 @@ class oimComponent(SerializeMixIn):
 
     @classmethod
     def deserialize(cls, ser: dict[str, Any]) -> "oimComponent":
-        """Deserializes into an oimComponent."""
+        """Deserializes into a component."""
         cls = copy.deepcopy(cls)
 
         # HACK: This makes sure that that things like "elliptic", "flat",
@@ -391,12 +391,16 @@ class oimComponentFourier(ExtinctionMixIn, EllipticalMixIn, oimComponent):
 
     Notes
     -----
-    Inherits from the `oimComponent`. Has ellipticity and extinction support
-    via the `EllipticalMixIn` and `ExtinctionMixIn` classes.
+    Inherits from the :class:`oimComponent <oimodeler.oimComponent.oimComponent>`.
+    Has ellipticity and extinction support via the
+    :class:`EllipticalMixIn <oimodeler.oimMixIn.EllipticalMixIn>` and
+    :class:`ExtinctionMixIn <oimodeler.oimMixIn.ExtinctionMixIn>` classes.
 
     Implements translation in direct and Fourier space, `getImage` from the
     Fourier definition of the object, ellipticity (i.e. flattening).
-    Children classes should only implement the `_visFunction` and `_imageFunction`
+    Children classes should only implement the
+    :func:`_visFunction <oimodeler.oimComponent.oimComponent._visFunction>`
+    and :func:`_imageFunction <oimodeler.oimComponent.oimComponent._imageFunction>`.
     """
 
     def getComplexCoherentFlux(self, ucoord, vcoord, wl=None, t=None):
@@ -472,7 +476,7 @@ class oimComponentFourier(ExtinctionMixIn, EllipticalMixIn, oimComponent):
 
 # TODO: Can `EllipticalMixIn` be implemented here?
 class oimComponentImage(ExtinctionMixIn, oimComponent):
-    """Base class for components define in 2D : x,y (regular grid) in the image plan"""
+    """Base class for components define in 2D: x,y (regular grid) in the image plane."""
 
     elliptic = False
     flat = False
@@ -1005,7 +1009,7 @@ class oimComponentRadialProfile(ExtinctionMixIn, EllipticalMixIn, oimComponent):
 
 
 class oimComponentFitsImage(oimComponentImage):
-    """Component load load images or chromatic-cubes from fits files"""
+    """Component load load images or chromatic-cubes from fits files."""
 
     name = "Fits Image Component"
     shortname = "Fits_Comp"
@@ -1035,19 +1039,19 @@ class oimComponentFitsImage(oimComponentImage):
         dims = self._header["NAXIS"]
         if dims < 2:
             raise TypeError(
-                "oimComponentFitsImage require 2D images or 3D chromatic-image-cubes"
+                "oimComponentFitsImage require 2D images or 3D chromatic-image-cubes."
             )
 
         dimx, dimy = self._header["NAXIS1"], self._header["NAXIS2"]
         if dimx != dimy:
-            raise TypeError("Current version only works with square images")
+            raise TypeError("Current version only works with square images.")
         self._dim = dimx
 
         pixX, pixY = self._header["CDELT1"], self._header["CDELT2"]
         if pixX != pixY:
             raise TypeError(
                 "Current version only works with the same pixels"
-                " scale in x and y dimension"
+                " scale in x and y dimension."
             )
         if "CUNIT1" in self._header:
             try:
