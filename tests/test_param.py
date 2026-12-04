@@ -98,22 +98,23 @@ class TestOimParam:
             for multiple cycles."""
             current = param
             for _ in range(cycles):
-                serialised = current.serialize()
-                assert isinstance(serialised, dict)
-                current = oimParam.deserialize(serialised)
+                state = current.serialize()
+                assert isinstance(state, dict)
+
+                current = oimParam.deserialize(state)
 
             assert_param_equal(param, current)
 
         def test_deepcopy(self, param: oimParam) -> None:
             """Tests serialisation of a deepcopy."""
-            serialised = param.serialize()
-            serialised["name"] = "modified"
+            state = param.serialize()
+            state["name"] = "modified"
             assert param.name != "modified"
 
         def test_shallow_copy(self, param: oimParam) -> None:
             """Tests serialisation of a shallow copy."""
-            serialised = param.serialize(skip_copy=True)
-            serialised["name"] = "modified"
+            state = param.serialize(skip_copy=True)
+            state["name"] = "modified"
             assert param.name == "modified"
 
 
@@ -121,7 +122,6 @@ class TestOimParamLinker:
     """Test serialisation of oimParamLinker."""
 
     class TestSerialisation:
-
         @pytest.mark.skip(reason="Test not yet implemented.")
         def test_roundtrip(self) -> None:
             """Tests serialisation and deserialisation of the same object
@@ -140,7 +140,6 @@ class TestOimParamNorm:
     """Test serialisation of oimParamNorm."""
 
     class TestSerialisation:
-
         @pytest.mark.skip(reason="Test not yet implemented.")
         def test_roundtrip(self) -> None:
             """Tests serialisation and deserialisation of the same object
@@ -169,9 +168,7 @@ class TestOimParamInterpolator:
 
     @pytest.fixture
     def wl_intp(self) -> oimParam:
-        intp = oimInterp(
-            "wl", wl=[3e-6, 3.5e-6, 4e-6], values=[0.9, 0.85, 0.8]
-        )
+        intp = oimInterp("wl", wl=[3e-6, 3.5e-6, 4e-6], values=[0.9, 0.85, 0.8])
         return intp.type(oimParam(base="f"), **intp.kwargs)
 
     class TestSerialisation:
@@ -189,8 +186,8 @@ class TestOimParamInterpolator:
                 current = intp
                 for _ in range(cycles):
                     with warnings.catch_warnings(record=True):
-                        serialised = current.serialize()
-                        current = oimParamInterpolator.deserialize(serialised)
+                        state = current.serialize()
+                        current = oimParamInterpolator.deserialize(state)
 
                 assert_intp_equal(intp, current)
 

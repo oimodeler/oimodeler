@@ -27,35 +27,33 @@ class TestSerialisation:
         for multiple cycles."""
         current = model
         for _ in range(cycles):
-            serialised = current.serialize()
-            assert_model_equal(current, oimModel.deserialize(serialised))
+            state = current.serialize()
+            assert_model_equal(current, oimModel.deserialize(state))
 
     def test_deepcopy(self, model: oimModel) -> None:
         """Tests serialisation of a deepcopy."""
-        serialised = model.serialize()
-        serialised["components"][0][1]["params"]["x"]["value"] = 999
+        state = model.serialize()
+        state["components"][0][1]["params"]["x"]["value"] = 999
         assert model.components[0].x.value != 999
 
     def test_shallow_copy(self, model: oimModel) -> None:
         """Tests serialisation of a shallow copy."""
         tmp_model = copy.deepcopy(model)
-        serialised = tmp_model.serialize(skip_copy=True)
-        serialised["components"][0][1]["params"]["x"]["value"] = 999
+        state = tmp_model.serialize(skip_copy=True)
+        state["components"][0][1]["params"]["x"]["value"] = 999
         assert tmp_model.components[0].x.value == 999
 
-    def test_json_serialisation(
-        self, model: oimModel, tmp_path_factory: Path
-    ) -> None:
+    def test_json_serialisation(self, model: oimModel, tmp_path_factory: Path) -> None:
         """Tests the JSON serialisation."""
         tmp_dir = tmp_path_factory.mktemp("data")
         json_path = tmp_dir / "serialised.json"
 
-        serialised = model.serialize()
+        state = model.serialize()
         with open(json_path, "w") as f:
-            json.dump(serialised, f)
+            json.dump(state, f)
 
         with open(json_path, "r") as f:
             restored = json.load(f)
 
-        assert restored == serialised
+        assert restored == state
         assert_model_equal(model, oimModel.deserialize(restored))

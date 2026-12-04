@@ -6,8 +6,6 @@ from __future__ import annotations
 import base64
 import csv
 import importlib
-import io
-import pickle
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
@@ -321,26 +319,25 @@ OI_FLUX_COLUMNS = [
 ]
 
 
-def _pickle(self, f: str | Path | io.BufferedWriter, **kwargs) -> None:
-    """Save the pickled representation of the object into an already
-    open file or opens a file from a string or :class:`pathlib.Path`.
-    """
-    file = open(f, "wb") if isinstance(f, (str, Path)) else f
-    pickle.dump(self.serialize(), file)
-    if isinstance(f, (str, Path)):
-        file.close()
+class SerializeMixIn:
+    def __getstate__(self):
+        return self.serialize()
 
+    def __setstate__(self, state):
+        restored = type(self).deserialize(state)
+        self.__dict__.clear()
+        self.__dict__.update(restored.__dict__)
 
-def _unpickle(cls, f: Path | io.TextIOWrapper, **kwargs) -> object:
-    """Read the pickled representation from an open file or reads a string or
-    :class:`pathlib.Path` into a file to return the reconstituted object.
-    """
-    file = open(f, "rb") if isinstance(f, (str, Path)) else f
-    restored_object = cls.deserialize(pickle.load(file))
-    if isinstance(f, (str, Path)):
-        file.close()
+    def serialize(self, skip_copy: bool = False) -> dict[str, Any]:
+        raise NotImplementedError(
+            "Serialization of oimParamLinkerFunction not yet implemented."
+        )
 
-    return restored_object
+    @staticmethod
+    def deserialize(ser: dict[str, Any]):
+        raise NotImplementedError(
+            "Deserialization of oimParamLinkerFunction not yet implemented."
+        )
 
 
 def _serialize_function(fn: Callable) -> str:
@@ -373,25 +370,6 @@ def load_toml(toml_file: Path) -> dict[str, Any]:
         value["maxi"] = np.float32(value.get("maxi", "inf"))
 
     return dictionary
-
-
-def attach_methods(
-    functions: Callable | ArrayLike | dict[str, Callable],
-) -> Callable:
-    """Class decorator that attaches function(s) to a class as methods."""
-    if not isinstance(functions, dict):
-        if not isinstance(functions, Iterable):
-            functions = [functions]
-
-        functions = {func.__name__: func for func in functions}
-
-    def decorator(cls):
-        for name, func in functions.items():
-            setattr(cls, name, func)
-
-        return cls
-
-    return decorator
 
 
 def blackbody(

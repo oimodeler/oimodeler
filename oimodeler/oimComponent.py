@@ -29,11 +29,9 @@ from .oimParam import (
     oimParamNorm,
 )
 from .oimUtils import (
+    SerializeMixIn,
     _deserialize_function,
-    _pickle,
     _serialize_function,
-    _unpickle,
-    attach_methods,
     getWlFromFitsImageCube,
     pad_image,
 )
@@ -62,9 +60,7 @@ def getFourierComponents():
     return res
 
 
-# TODO: Implement these attaches differently or not at all?
-@attach_methods({"pickle": _pickle, "unpickle": classmethod(_unpickle)})
-class oimComponent:
+class oimComponent(SerializeMixIn):
     """The oimComponent class is the abstract parent class for all types of
     components that can be added to an oimModel.
 

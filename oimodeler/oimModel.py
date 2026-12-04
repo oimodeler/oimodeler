@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Creation of models"""
 
 from __future__ import annotations
@@ -36,14 +35,13 @@ from .oimParam import (
     oimParamLinkerFunction,
     oimParamNorm,
 )
-from .oimUtils import _pickle, _unpickle, attach_methods, oimWarning
+from .oimUtils import SerializeMixIn, oimWarning
 
 # NOTE: Will be lazy loaded by the oimModel.deserialize function when needed
 COMPONENT_MODULES = []
 
 
-@attach_methods({"pickle": _pickle, "unpickle": classmethod(_unpickle)})
-class oimModel:
+class oimModel(SerializeMixIn):
     """The oimModel class hold a model made of one or more components (derived
     from the oimComponent class).
 
@@ -82,15 +80,13 @@ class oimModel:
 
     def __str__(self):
         """Return a string representation of the model"""
-        return "\n".join(
-            ["Model with", *[comp.__str__() for comp in self.components]]
-        )
+        return "\n".join(["Model with", *[comp.__str__() for comp in self.components]])
 
     def __repr__(self):
         """Return a string representation of the model"""
         return "\n".join(
             [
-                f"oimModel at {str(hex(id(self)))}:",
+                f"oimModel at {hex(id(self))!s}:",
                 *[comp.__repr__() for comp in self.components],
             ]
         )
@@ -141,7 +137,7 @@ class oimModel:
         return ser
 
     @classmethod
-    def deserialize(cls, ser: dict[str, Any]) -> "oimModel":
+    def deserialize(cls, ser: dict[str, Any]) -> oimModel:
         """Deserializes into an oimModel."""
         global COMPONENT_MODULES
 
@@ -227,9 +223,7 @@ class oimModel:
                                     params[
                                         "c{0}_{1}_{2}_interp{3}".format(
                                             i + 1,
-                                            component.shortname.replace(
-                                                " ", "_"
-                                            ),
+                                            component.shortname.replace(" ", "_"),
                                             name,
                                             iparam + 1,
                                         )
@@ -358,7 +352,6 @@ class oimModel:
         dimpad = dim * padFact
         dimspad = (nt, nwl, dimpad, dimpad)
         if fromFT:
-
             if clean:
                 xy = np.linspace(-1, 1, num=dim)
                 xx, yy = np.meshgrid(xy, xy)
@@ -381,16 +374,14 @@ class oimModel:
             wl_arr, t_arr = map(lambda x: x.flatten(), [wl_arr, t_arr])
 
             ft = (
-                self.getComplexCoherentFlux(
-                    spfx_arr, spfy_arr, wl_arr, t_arr
-                ).reshape(dimspad)
+                self.getComplexCoherentFlux(spfx_arr, spfy_arr, wl_arr, t_arr).reshape(
+                    dimspad
+                )
                 * mask
             )
             image = np.abs(
                 np.fft.fftshift(
-                    np.fft.ifft2(
-                        np.fft.fftshift(ft, axes=[-2, -1]), axes=[-2, -1]
-                    ),
+                    np.fft.ifft2(np.fft.fftshift(ft, axes=[-2, -1]), axes=[-2, -1]),
                     axes=[-2, -1],
                 )
             )
@@ -658,16 +649,15 @@ class oimModel:
                 if legend:
                     txt = ""
                     if not swapAxes:
-
                         if wl[0] is not None:
-                            txt += f"wl={wli*1e6:.4f}$\\mu$m\n"
+                            txt += f"wl={wli * 1e6:.4f}$\\mu$m\n"
                         if t[0] is not None:
                             txt += f"Time={ti}"
                         if "color" not in kwargs_legend:
                             kwargs_legend["color"] = "w"
                     else:
                         if t[0] is not None:
-                            txt += f"wl={ti*1e6:.4f}$\\mu$m\n"
+                            txt += f"wl={ti * 1e6:.4f}$\\mu$m\n"
                         if wl[0] is not None:
                             txt += f"Time={wli}"
                         if "color" not in kwargs_legend:
@@ -691,9 +681,7 @@ class oimModel:
 
         if savefig is not None:
             savefig = Path(savefig)
-            plt.savefig(
-                savefig, format=savefig.suffix[1:], dpi=kwargs.get("dpi", 300)
-            )
+            plt.savefig(savefig, format=savefig.suffix[1:], dpi=kwargs.get("dpi", 300))
 
         return fig, axe, im
 
@@ -702,7 +690,7 @@ class oimModel:
         dim: int,
         spfmax: float,
         wl: float | ArrayLike | None = None,
-        t: int | float | ArrayLike | None = None,
+        t: float | ArrayLike | None = None,
         unit: str = "cycle/rad",
         unit_format: str = "latex_inline",
         swapAxes: bool = True,
@@ -767,23 +755,15 @@ class oimModel:
         v = np.linspace(-0.5, 0.5, dim, endpoint=False) * dim
         vx, vy = np.meshgrid(v, v)
 
-        vx_arr = (
-            np.tile(vx[None, None, ...], (nt, nwl, 1, 1)) * spfmax * 2 / dim
-        )
-        vy_arr = (
-            np.tile(vy[None, None, ...], (nt, nwl, 1, 1)) * spfmax * 2 / dim
-        )
+        vx_arr = np.tile(vx[None, None, ...], (nt, nwl, 1, 1)) * spfmax * 2 / dim
+        vy_arr = np.tile(vy[None, None, ...], (nt, nwl, 1, 1)) * spfmax * 2 / dim
         wl_arr = np.tile(wl[None, :, None, None], (nt, 1, dim, dim))
         t_arr = np.tile(t[:, None, None, None], (1, nwl, dim, dim))
 
         if not swapAxes:
-            spfx_arr, spfy_arr = map(
-                lambda x: (x / mult).flatten(), [vx_arr, vy_arr]
-            )
+            spfx_arr, spfy_arr = map(lambda x: (x / mult).flatten(), [vx_arr, vy_arr])
         else:
-            spfx_arr, spfy_arr = map(
-                lambda x: (x / mult).flatten(), [vx_arr, vy_arr]
-            )
+            spfx_arr, spfy_arr = map(lambda x: (x / mult).flatten(), [vx_arr, vy_arr])
 
         wl_arr, t_arr = map(lambda x: x.flatten(), [wl_arr, t_arr])
 
@@ -917,8 +897,7 @@ class oimModel:
             im = np.rad2deg(phase)
         else:
             raise ValueError(
-                "Only 'amp' and 'phase' are valid"
-                " choices for the display parameter!"
+                "Only 'amp' and 'phase' are valid choices for the display parameter!"
             )
 
         if axe is None:
@@ -979,14 +958,14 @@ class oimModel:
                     txt = ""
                     if not swapAxes:
                         if wl[0] is not None:
-                            txt += "wl={:.4f}$\\mu$m\n".format(wli * 1e6)
+                            txt += f"wl={wli * 1e6:.4f}$\\mu$m\n"
                         if t[0] is not None:
-                            txt += "Time={}".format(ti)
+                            txt += f"Time={ti}"
                         if "color" not in kwargs_legend:
                             kwargs_legend["color"] = "w"
                     else:
                         if t[0] is not None:
-                            txt += "wl={:.4f}$\\mu$m\n".format(ti * 1e6)
+                            txt += f"wl={ti * 1e6:.4f}$\\mu$m\n"
                         if wl[0] is not None:
                             txt += f"Time={wli}"
                         if "color" not in kwargs_legend:
@@ -1013,9 +992,7 @@ class oimModel:
 
         if savefig is not None:
             savefig = Path(savefig)
-            plt.savefig(
-                savefig, format=savefig.suffix[1:], dpi=kwargs.get("dpi", 300)
-            )
+            plt.savefig(savefig, format=savefig.suffix[1:], dpi=kwargs.get("dpi", 300))
 
         return fig, axe, im
 
@@ -1095,7 +1072,6 @@ class oimModel:
 
         label0 = kwargs.pop("label", "")
         if nwl == 1:
-
             spf = B / wl
             for iPA, PAi in enumerate(PA):
                 spfx = np.cos(np.deg2rad(PAi)) * spf
@@ -1140,7 +1116,6 @@ class oimModel:
             for name, val in kwargs.items():
                 kwargsi[name] = val
             for iPA, PAi in enumerate(PA):
-
                 Bs = np.tile(B, (nwl, 1)).flatten()
                 wls = np.transpose(np.tile(wl, (nB, 1))).flatten()
                 spf = Bs / wls
@@ -1148,9 +1123,9 @@ class oimModel:
                 spfx = np.cos(np.deg2rad(PAi)) * spf
                 spfy = -np.sin(np.deg2rad(PAi)) * spf
 
-                vis = np.abs(
-                    self.getComplexCoherentFlux(spfx, spfy, wls)
-                ).reshape(len(wl), len(B))
+                vis = np.abs(self.getComplexCoherentFlux(spfx, spfy, wls)).reshape(
+                    len(wl), len(B)
+                )
                 vis /= np.outer(np.max(vis, axis=1), np.ones(nB))
 
                 sc = axe[iPA].scatter(
@@ -1266,9 +1241,7 @@ class oimModel:
                 )
 
                 for i, pi in enumerate(padding):
-                    axpad[0].plot(
-                        spf, vis[i], label=f"pad={pi}x ({dts[i]:.0f}ms)"
-                    )
+                    axpad[0].plot(spf, vis[i], label=f"pad={pi}x ({dts[i]:.0f}ms)")
                     axpad[1].plot(spf, (vis[i] - v0) / v0 * 100)
 
                 axpad[1].set_xlabel("spatial frequency (cycles/rad)")
@@ -1330,9 +1303,9 @@ class oimModel:
             dts = []
 
             # NOTE: Compute the FFT with different sampling
-            dims = (
-                np.flip(2 ** np.arange(np.log2(dimmin), np.log2(dimmax)))
-            ).astype(int)
+            dims = (np.flip(2 ** np.arange(np.log2(dimmin), np.log2(dimmax)))).astype(
+                int
+            )
             print(f"Reference : dim = {dimmax} ({dt0:.0f}ms)")
 
             for dimi in dims:
@@ -1369,9 +1342,7 @@ class oimModel:
                 )
 
                 for i, dimi in enumerate(dims):
-                    ax[0].plot(
-                        spf, vis[i], label=f"dim={dimi}x ({dts[i]:.0f}ms)"
-                    )
+                    ax[0].plot(spf, vis[i], label=f"dim={dimi}x ({dts[i]:.0f}ms)")
                     ax[1].plot(spf, (vis[i] - v0) / v0 * 100)
 
                 ax[1].set_xlabel("spatial frequency (cycles/rad)")

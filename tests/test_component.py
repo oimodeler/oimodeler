@@ -134,30 +134,28 @@ class TestOimComponent:
             for multiple cycles."""
             current = fourier_component
             for _ in range(cycles):
-                serialised = current.serialize()
-                current = oimComponent.deserialize(serialised)
+                state = current.serialize()
+                current = oimComponent.deserialize(state)
                 assert_component_equal(fourier_component, current)
 
         def test_deepcopy(self, fourier_component: oimComponent) -> None:
             """Tests serialisation of a deepcopy."""
-            serialised = fourier_component.serialize()
-
-            serialised["params"]["x"]["value"] = 999
+            state = fourier_component.serialize()
+            state["params"]["x"]["value"] = 999
             assert fourier_component.x.value != 999
 
             # NOTE: Currently "other" contains only shallow copies
-            serialised["other"]["elliptic"] = False
+            state["other"]["elliptic"] = False
             assert fourier_component.elliptic
 
         def test_shallow_copy(self, fourier_component: oimComponent) -> None:
             """Tests serialisation of a shallow copy."""
-            serialised = fourier_component.serialize(skip_copy=True)
-
-            serialised["params"]["x"]["value"] = 999
+            state = fourier_component.serialize(skip_copy=True)
+            state["params"]["x"]["value"] = 999
             assert fourier_component.x.value == 999
 
             # NOTE: Currently "other" contains only shallow copies
-            serialised["other"]["elliptic"] = False
+            state["other"]["elliptic"] = False
             assert fourier_component.elliptic
 
 

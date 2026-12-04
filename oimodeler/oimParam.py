@@ -22,13 +22,7 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.interpolate import interp1d
 
 from .oimOptions import ARCSEC2RAD, M2AU, RAD2MAS, SI
-from .oimUtils import (
-    _pickle,
-    _unpickle,
-    attach_methods,
-    blackbody,
-    load_toml,
-)
+from .oimUtils import SerializeMixIn, blackbody, load_toml
 
 _standardParameters: dict[str, Any] = load_toml(
     Path(__file__).parent / "config" / "standard_parameters.toml"
@@ -59,10 +53,8 @@ OPERATORS = {
 OIM_PARAM_MODULE = None
 
 
-@attach_methods({"pickle": _pickle, "unpickle": classmethod(_unpickle)})
-class oimParam:
-    """
-    Class of model parameters.
+class oimParam(SerializeMixIn):
+    """Class of model parameters.
 
     Parameters
     ----------
@@ -118,7 +110,7 @@ class oimParam:
         error: float | None = None,
         base: str = "",
     ):
-        """Initialize a new instance of the oimParam class."""
+        """Initialize a new instance."""
         defaults, skip_unit = _standardParameters.get(base, {}), False
         for k, v in _standardParameters["default"].items():
             if k == "unit" and skip_unit:
@@ -138,12 +130,13 @@ class oimParam:
 
     def __call__(self, wl=None, t=None) -> float | np.ndarray:
         """The call function will be useful for wavelength or time dependent
-        parameters. In a simple `oimParam` it only returns the parameter's value.
+        parameters. In a simple `oimParam <oimodeler.oimParam.oimParam>`_ it
+        only returns the parameter's value.
         """
         return self.value
 
     def __str__(self):
-        """String (print) representation of the `oimParam` class"""
+        """String representation."""
         try:
             return "oimParam {} = {} \xb1 {} {} range=[{},{}] {} ".format(
                 self.name,
@@ -158,7 +151,7 @@ class oimParam:
             return "oimParam is {}".format(type(self))
 
     def __repr__(self):
-        """String (console) representation of the `oimParam` class"""
+        """String (console) representation."""
         try:
             return "oimParam at {} : {}={} \xb1 {} {} range=[{},{}] free={} ".format(
                 hex(id(self)),
@@ -185,7 +178,8 @@ class oimParam:
                 print(f"Note valid parameter : {value}")
 
     def serialize(self, skip_copy: bool = False) -> dict[str, Any]:
-        """Serializes the oimParam/oimParamInterpolator.
+        """Serializes an `oimParam <oimodeler.oimParam.oimParam>`_/
+        `oimParamInterpolator <oimodeler.oimParam.oimParamInterpolator>`_.
 
         Parameters
         ----------
@@ -217,10 +211,10 @@ class oimParam:
     # TODO: Remove this method from this class and implement it in all oimParam... classes?
     # TODO: Make the oimParamNorm link to the correct parameter
     @staticmethod
-    def deserialize(
-        ser: dict[str, Any],
-    ) -> "oimParam | oimParamInterpolator | oimParamNorm":
-        """Deserializes into an `oimParam`/`oimParamInterpolator`/`oimParamNorm`."""
+    def deserialize(ser: dict[str, Any]):
+        """Deserializes into an `oimParam <oimodeler.oimParam.oimParam>`_
+        /`oimParamInterpolator <oimodeler.oimParam.oimParamInterpolator>`_/
+        `oimParamNorm <oimodeler.oimParam.oimParamNorm>`_."""
         ser = copy.deepcopy(ser)
         if "class" in ser:
             global OIM_PARAM_MODULE
@@ -259,8 +253,8 @@ class oimParam:
     qty = quantity
 
 
-class oimParamLinker:
-    """Class to directly link two `oimParam`."""
+class oimParamLinker(SerializeMixIn):
+    """Class to directly link two `oimParam <oimodeler.oimParam.oimParam>`_."""
 
     def __init__(
         self,
@@ -302,22 +296,10 @@ class oimParamLinker:
         ]
         return reduce(self.op, values)
 
-    def serialize(self, skip_copy: bool = False) -> dict[str, Any]:
-        """Serializes the `oimParamLinker`."""
-        raise NotImplementedError(
-            "Serialization of oimParamLinker not yet implemented."
-        )
 
-    @staticmethod
-    def deserialize(ser: dict[str, Any]) -> "oimParamLinker":
-        """Deserializes into an `oimParamLinker`."""
-        raise NotImplementedError(
-            "Deserialization of oimParamLinker not yet implemented."
-        )
-
-
-class oimParamLinkerFunction:
-    """Class to directly link some `oimParam` using a user function"""
+class oimParamLinkerFunction(SerializeMixIn):
+    """Class to directly link some `oimParam <oimodeler.oimParam.oimParam>`_ using a user
+    function"""
 
     def __init__(self, params, func):
         if type(params) != type([]):
@@ -333,24 +315,9 @@ class oimParamLinkerFunction:
             params.append(p(wl, t))
         return self.func(*params)
 
-    def serialize(self, skip_copy: bool = False) -> dict[str, Any]:
-        """Serializes the `oimParamLinkerFunction`."""
-        raise NotImplementedError(
-            "Serialization of oimParamLinkerFunction not yet implemented."
-        )
 
-    @staticmethod
-    def deserialize(ser: dict[str, Any]) -> "oimParamLinkerFunction":
-        """Deserializes into an `oimParamLinkerFunction`."""
-        raise NotImplementedError(
-            "Deserialization of oimParamLinkerFunction not yet implemented."
-        )
-
-
-@attach_methods({"pickle": _pickle, "unpickle": classmethod(_unpickle)})
-class oimParamNorm:
-    """
-    Class to normalize a list of `oimParam`
+class oimParamNorm(SerializeMixIn):
+    """Class to normalize a list of `oimParam <oimodeler.oimParam.oimParam>`_.
 
     Example :
     p2 = oimParamNorm([p0, p1)]
@@ -468,8 +435,7 @@ class oimInterp:
 
 
 # TODO: Is the inheritance from oimParam required?
-# @attach_methods({"pickle": _pickle, "unpickle": classmethod(_unpickle)})
-class oimParamInterpolator(oimParam):
+class oimParamInterpolator(oimParam, SerializeMixIn):
     interpdescription = "Generic interpolator (to be subclassed)"
     interpparams = []
 

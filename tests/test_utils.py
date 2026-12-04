@@ -5,7 +5,7 @@ Tests for the oimodeler.oimUtils module.
 from __future__ import annotations
 
 import copy
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from itertools import permutations
 from pathlib import Path
 from typing import Any
@@ -21,14 +21,7 @@ import oimodeler.oimUtils as utils
 from oimodeler.oimData import oimData
 
 
-def generic_method(self=None) -> str:
-    """A test method."""
-    return f"I am now attached to {self.__class__.__name__}"
-
-
-def unique_permutations(
-    iterable: Iterable, length: int
-) -> list[tuple[Any, ...]]:
+def unique_permutations(iterable: Iterable, length: int) -> list[tuple[Any, ...]]:
     """Returns unique permutations of a certain length."""
     return list(set(permutations(set(iterable), length)))
 
@@ -68,16 +61,6 @@ def toml_file(tmp_path_factory: Path) -> Path:
 
 
 @pytest.mark.skip(reason="Test not yet implemented.")
-def test__pickle() -> None:
-    """Tests the oimUtils._pickel function."""
-
-
-@pytest.mark.skip(reason="Test not yet implemented.")
-def test__unpickle() -> None:
-    """Tests the oimUtils._unpickel function."""
-
-
-@pytest.mark.skip(reason="Test not yet implemented.")
 def test__serialize_function() -> None:
     """Tests the oimUtils._serialize_function function."""
 
@@ -103,37 +86,14 @@ def test_load_toml(toml_file: Path) -> None:
     assert param["error"] == 0
 
 
-@pytest.mark.parametrize(
-    "method",
-    (generic_method, [generic_method], {"generic_method": generic_method}),
-)
-def test_attach_methods(
-    method: Callable | list | dict[str, Callable],
-) -> None:
-    """Tests the oimUtils.attach_methods function."""
-
-    @utils.attach_methods(method)
-    class GenericClass:
-        pass
-
-    assert "generic_method" in dir(GenericClass)
-
-    test = GenericClass()
-    assert "I am now attached to GenericClass" == test.generic_method()
-
-
 class TestComputations:
     """Tests computation functions contained in the oimUtils module."""
 
     @pytest.mark.parametrize(
         "wl", (2.1e-6, 3.5e-6, 10.5e-6, np.array((2.1e-6, 3.5e-6, 10.5e-6)))
     )
-    @pytest.mark.parametrize(
-        "T", (1500, 3000, 5000, np.array((1500, 3000, 5000)))
-    )
-    def test_blackbody(
-        self, wl: float | np.ndarray, T: float | np.ndarray
-    ) -> None:
+    @pytest.mark.parametrize("T", (1500, 3000, 5000, np.array((1500, 3000, 5000))))
+    def test_blackbody(self, wl: float | np.ndarray, T: float | np.ndarray) -> None:
         """Tests the oimUtils.blackbody function."""
         expected = BlackBody(T * u.K)(wl * u.m).value
         assert expected == pytest.approx(utils.blackbody(T, wl))
@@ -327,17 +287,14 @@ class TestOIFITSOperations:
 
                 if "VIS" in arr:
                     if length:
-                        baseline += (
-                            f" {np.hypot(elem.ucoord, elem.vcoord):.0f}m"
-                        )
+                        baseline += f" {np.hypot(elem.ucoord, elem.vcoord):.0f}m"
                     if angle:
                         baseline += f" {np.rad2deg(np.arctan2(elem.ucoord, elem.vcoord)):.0f}$^o$"
 
                 expected.append(baseline)
 
             assert (
-                utils.getBaselineName(data, arr, length=length, angle=angle)
-                == expected
+                utils.getBaselineName(data, arr, length=length, angle=angle) == expected
             )
 
     # TODO: Add kwarg tests: extver.
@@ -503,7 +460,6 @@ class TestOIFITSOperations:
                 ):
                     utils.get2DSpaFreq(data, arr, unit=unit, squeeze=squeeze)
             else:
-
                 oif_arr = getattr(
                     oifits.open(copy.deepcopy(data), quiet=True),
                     arr.split("_")[-1].lower(),
@@ -548,11 +504,7 @@ class TestOIFITSOperations:
         """Tests the oimUtils.test_getWlFromOifits function."""
         for data in oifits_inputs:
             oif_wl = next(
-                iter(
-                    oifits.open(
-                        copy.deepcopy(data), quiet=True
-                    ).wavelength.values()
-                )
+                iter(oifits.open(copy.deepcopy(data), quiet=True).wavelength.values())
             )
             expected_wavelength = oif_wl.eff_wave
 
