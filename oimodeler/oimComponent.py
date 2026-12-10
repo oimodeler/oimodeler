@@ -36,7 +36,8 @@ from .oimUtils import (
     pad_image,
 )
 
-EXEMPTED_KEYS: list[str] = ["asymmetric", "compute_sigma0", "modulation"]
+# NOTE: List of keys that do not throw a warning when included.
+EXEMPTED_KEYS: list[str] = ["asymmetric", "compute_sigma0", "modulation", "extincted"]
 
 
 # TODO: Move somewhere else
