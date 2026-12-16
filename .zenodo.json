@@ -1,0 +1,59 @@
+{
+  "description": "Oimodeler is a modular modelling tool for optical interferometry.",
+  "creators": [
+    {
+      "name": "Meilland, Anthony",
+      "orcid": "0009-0006-9600-9860",
+      "affiliation": "Observatoire de la Côte d'Azur",
+      "type": "ProjectLeader"
+    },
+  ],
+  "contributors": [
+    {
+      "name": "Scheuck, Marten Beatus",
+      "orcid": "0000-0002-6108-6931",
+      "affiliation": "Institut de Planétologie et d’Astrophysique de Grenoble",
+      "type": "ProjectMember"
+    },
+    {
+      "name": "Varga, József",
+      "orcid": "0000-0003-4989-575X",
+      "affiliation": "Konkoly Observatory, Research Centre for Astronomy and Earth Sciences",
+      "type": "ProjectMember"
+    },
+    {
+      "name": "Matter, Alexis",
+      "affiliation": "Observatoire de la Côte d'Azur",
+      "type": "ProjectMember"
+    },
+    {
+      "name": "Millour, Florentin",
+      "orcid": "0000-0002-9765-7783",
+      "affiliation": "Observatoire de la Côte d'Azur",
+      "type": "ProjectMember"
+    }
+  ],
+  "title": "Oimodeler",
+  "related_identifiers": [
+    {
+      "identifier": "https://doi.org/10.1117/12.3019762",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-conferencepaper"
+    }
+  ],
+  "keywords": [
+    "astronomy",
+    "astrophysics",
+    "interferometry",
+    "model-fitting",
+    "python3"
+  ],
+  "license": "gpl-3.0-only",
+  "upload_type": "software",
+  "language": "eng",
+  "communities": [
+    {
+      "identifier": "oimodeler"
+    }
+  ]
+}
