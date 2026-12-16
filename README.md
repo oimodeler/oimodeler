@@ -3,7 +3,7 @@
 </h1><br>
 
 [![License: GNU](https://img.shields.io/badge/License-GNU-yellow.svg)](https://www.gnu.org/licenses/gpl-3.0.en.html)
-[![Lifecycle:Maturing](https://img.shields.io/badge/Lifecycle-Maturing-007EC6)]
+![Lifecycle:Maturing](https://img.shields.io/badge/Lifecycle-Maturing-007EC6)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25062033.svg)](https://doi.org/10.5281/zenodo.25062033)
 
 Oimodeler is a modular modelling tool for optical interferometry
