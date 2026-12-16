@@ -1,7 +1,7 @@
 License 
 =======
 
-Copyright 2021-2022 Anthony Meilland and
+Copyright 2021-2026 Anthony Meilland and
 `contributors <https://github.com/oimodeler/oimodeler/graphs/contributors>`_.
 
 **oimodeler** is a free software distributed under GNU General Public License.
