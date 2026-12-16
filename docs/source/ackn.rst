@@ -78,4 +78,3 @@ If you have any question, comments or want to extend **oimodeler** contact
 `Anthony Meilland <mailto://ame@oca.eu>`_.
 Additionally, you can use the `Github <https://github.com/oimodeler/oimodeler/issues>`_
 issues for bug reports or feature requests or make a pull-request on the repository.
-
