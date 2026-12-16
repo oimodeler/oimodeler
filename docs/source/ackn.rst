@@ -19,7 +19,8 @@ Citation
 ========
 
 If you make use of **oimodeler** in your work, please cite our SPIE paper 
-(`HAL <https://cnrs.hal.science/hal-04797236>`_, `SciX <https://scixplorer.org/abs/2024SPIE13095E..2WM>`_, `BibTeX <https://ui.adsabs.harvard.edu/abs/2024SPIE13095E..2WM/exportcitation>`_).
+(`HAL <https://cnrs.hal.science/hal-04797236>`_, `SciX <https://scixplorer.org/abs/2024SPIE13095E..2WM>`_, `BibTeX <https://ui.adsabs.harvard.edu/abs/2024SPIE13095E..2WM/exportcitation>`_)
+as well as the relevant or latest (or all) version(s) via the `Zenodo record <https://zenodo.org/records/25090513>`_.
 
 The following list presents **oimodeler** features that are based on work by other researchers.
 If you use any of these features, please include the appropriate references and/or acknowledgments.
