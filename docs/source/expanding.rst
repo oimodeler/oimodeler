@@ -997,7 +997,7 @@ subclassed without having to reimplement their underlying behaviour. They can be
 modify coordinate transformations, apply physical effects, or otherwise add functionality/alter a component.
 
 Now follows an explanation of what is important, when to implement a new mixin. For full examples see 
-:class:`EllipticalMixIn <oimodeler.oimMixIn.EllipticalMixIn>` or :class:`EllipticalMixIn <oimodeler.oimMixIn.ExtinctionMixIn>`.
+:class:`EllipticalMixIn <oimodeler.oimMixIn.EllipticalMixIn>` or :class:`ExtinctionMixIn <oimodeler.oimMixIn.ExtinctionMixIn>`.
 
 Mixin structure
 ---------------
@@ -1006,7 +1006,7 @@ A mixin is a class that adds a specific piece of functionality to an existing co
 designed to work alongside the component's existing implementation and other mixins.
 
 For example, :class:`EllipticalMixIn <oimodeler.oimMixIn.EllipticalMixIn>` adds elliptical geometry,
-while :class:`EllipticalMixIn <oimodeler.oimMixIn.ExtinctionMixIn>` introduces wavelength-dependent extinction.
+while :class:`ExtinctionMixIn <oimodeler.oimMixIn.ExtinctionMixIn>` introduces wavelength-dependent extinction.
 
 When implementing a new mixin, consider the following elements:
 
