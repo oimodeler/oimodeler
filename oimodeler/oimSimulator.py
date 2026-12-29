@@ -290,31 +290,31 @@ class oimSimulator:
                             # NOTE: For phase quantities go to the complex plane
                             if quantities[ival] in dataTypes:
                                 if quantities[ival] in ["VISPHI", "T3PHI"]:
-                                    dphi = np.rad2deg(
+                                    delta = np.rad2deg(
                                         np.angle(
                                             np.exp(1j * np.deg2rad(dataVal[ival]))
                                             * np.exp(-1j * np.deg2rad(val[ival]))
                                         )
                                     )
-                                    resi = (
-                                        dphi
-                                        * np.logical_not(flag[ival])
-                                        / dataErr[ival]
-                                    )
-                                    chi2i = resi**2
-
                                 else:
-                                    resi = (
-                                        (dataVal[ival] - val[ival])
-                                        * np.logical_not(flag[ival])
-                                        / dataErr[ival]
-                                    )
-                                    chi2i = resi**2
+                                    delta = dataVal[ival] - val[ival]
 
-                                nelChi2 += np.sum(
-                                    (dataErr[ival] != 0) * np.logical_not(flag[ival])
+                                valid = (
+                                    np.logical_not(flag[ival])
+                                    & np.isfinite(dataVal[ival])
+                                    & np.isfinite(dataErr[ival])
+                                    & (dataErr[ival] != 0)
                                 )
-                                chi2 += np.sum(np.nan_to_num(chi2i))
+                                resi = np.divide(
+                                    delta,
+                                    dataErr[ival],
+                                    out=np.zeros_like(delta, dtype=float),
+                                    where=valid,
+                                )
+                                # Undefined predictions cannot improve a fit.
+                                chi2i = np.where(np.isfinite(resi), resi**2, np.inf)
+                                nelChi2 += np.sum(valid)
+                                chi2 += np.sum(chi2i)
                                 chi2List.append(chi2i)
                                 residuals.append(resi)
         if computeChi2:
@@ -324,7 +324,9 @@ class oimSimulator:
             self.residuals = residuals
             self.degFree = nelChi2 - len(self.model.getFreeParameters())
 
-            if nelChi2 != 0:
+            if np.isposinf(self.chi2_0):
+                self.chi2r_0 = np.inf
+            elif nelChi2 != 0:
                 self.chi2r_0 = self.chi2_0 / self.degFree
             else:
                 self.chi2r_0 = 0
@@ -348,7 +350,7 @@ class oimSimulator:
                 self.chi2Prior = 0
                 self.chi2 = self.chi2_0
 
-            self.chi2r = self.chi2 / self.degFree
+            self.chi2r = np.inf if np.isposinf(self.chi2) else self.chi2 / self.degFree
             self.nelChi2 = self.degFree
 
     def computeAll(self, checkSimulatedData=True, dataTypes=None, cprior=None):
