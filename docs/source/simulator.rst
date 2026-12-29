@@ -188,6 +188,11 @@ If the ``computeChi2`` option is set to ``True``, the user can retrieve the foll
 - **chi2List**: a list of the residuals on all data and datatypes
 - **nelChi2**: the number of data-points used to compute the :math:`\chi^2`
 
+Flagged points, missing or non-finite measurements and non-finite or zero
+uncertainties are excluded from both the sum and the point count. If a model
+produces a non-finite residual at any included point, both :math:`\chi^2`
+and the reduced :math:`\chi^2` are set to positive infinity.
+
 .. code-block:: ipython3
 
     pprint("Chi2r = {}".format(sim.chi2r))
